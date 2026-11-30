@@ -5,6 +5,7 @@ import { Encabezado, Tarjeta, Vacio, Pastilla, Migas } from "@/components/ui";
 import { fechaHora, numero, pesos, porcentaje } from "@/lib/formato";
 import type { ListaPrecio, ListaPrecioItem } from "@/lib/tipos";
 import { esUuid } from "@/lib/listas-precios/uuid";
+import { nombreVersion } from "@/lib/listas-precios/versiones";
 
 export const dynamic = "force-dynamic";
 
@@ -35,28 +36,58 @@ export default async function ListaPrecioPage({ params }: { params: Promise<{ id
   const datos = lista as ListaPrecio;
   const items = (itemsData ?? []) as ListaPrecioItem[];
 
+  const { data: versionesData, error: errorVersiones } = await supabase
+    .from("lista_precio")
+    .select("id, version, titulo, creado_en, lista_precio_familia(nombre)")
+    .eq("familia_id", datos.familia_id)
+    .order("version", { ascending: false });
+  if (errorVersiones) {
+    return <p className="text-sm text-red-700">Error al cargar las versiones de la lista: {errorVersiones.message}</p>;
+  }
+  const versiones = (versionesData ?? []) as unknown as (Pick<ListaPrecio, "id" | "version" | "titulo" | "creado_en"> & {
+    lista_precio_familia: { nombre: string } | null;
+  })[];
+  const familia = versiones[0]?.lista_precio_familia?.nombre ?? datos.nombre;
+  const vigente = versiones[0];
+  const esVigente = vigente?.id === datos.id;
+  const nombre = nombreVersion(familia, datos.version);
+
   return (
     <>
-      <Migas items={[{ href: "/listas-precios", texto: "Listas de precios" }, { texto: datos.nombre }]} />
+      <Migas items={[{ href: "/listas-precios", texto: "Listas de precios" }, { texto: nombre }]} />
       <Encabezado
-        titulo={datos.nombre}
+        titulo={nombre}
         descripcion={`${datos.titulo ?? "Sin título"} · Creada el ${fechaHora(datos.creado_en)}`}
         acciones={
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
+            {esVigente ? <Pastilla tono="verde">Vigente</Pastilla> : <Pastilla>Versión anterior</Pastilla>}
             <a href={`/listas-precios/${datos.id}/pdf`} className="boton-secundario">
               PDF
             </a>
             <a href={`/listas-precios/${datos.id}/excel`} className="boton-secundario">
               Excel
             </a>
-            <Link href={`/listas-precios/nueva?desde=${datos.id}`} className="boton-primario">
-              Duplicar
+            <Link href={`/listas-precios/nueva?desde=${datos.id}`} className="boton-secundario">
+              Duplicar como lista nueva
+            </Link>
+            <Link href={`/listas-precios/nueva?version=${datos.id}`} className="boton-primario">
+              Nueva versión
             </Link>
           </div>
         }
       />
 
       <div className="space-y-4">
+        {!esVigente && vigente && (
+          <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            Esta no es la versión vigente. La vigente es la{" "}
+            <Link href={`/listas-precios/${vigente.id}`} className="font-medium underline">
+              {nombreVersion(familia, vigente.version)}
+            </Link>
+            .
+          </div>
+        )}
+
         {datos.notas && (
           <Tarjeta titulo="Notas">
             <p className="whitespace-pre-line px-4 py-3 text-sm text-stone-700">{datos.notas}</p>
@@ -65,7 +96,7 @@ export default async function ListaPrecioPage({ params }: { params: Promise<{ id
 
         <Tarjeta
           titulo={`${items.length} ítems`}
-          descripcion="Precios sin IVA. La lista es de solo lectura: para corregirla, duplicala."
+          descripcion="Precios sin IVA. Una versión guardada no se modifica: para cambiar precios o ítems, guardá una versión nueva."
         >
           <div className="overflow-x-auto">
             <table className="tabla">
@@ -112,6 +143,45 @@ export default async function ListaPrecioPage({ params }: { params: Promise<{ id
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        </Tarjeta>
+
+        <Tarjeta titulo={`Versiones de ${familia}`} descripcion="De la más nueva a la más vieja.">
+          <div className="overflow-x-auto">
+            <table className="tabla">
+              <thead>
+                <tr>
+                  <th>Versión</th>
+                  <th>Título</th>
+                  <th>Creada</th>
+                </tr>
+              </thead>
+              <tbody>
+                {versiones.map((v, i) => (
+                  <tr key={v.id}>
+                    <td>
+                      {v.id === datos.id ? (
+                        <span className="font-semibold text-stone-900">v{v.version}</span>
+                      ) : (
+                        <Link
+                          href={`/listas-precios/${v.id}`}
+                          className="font-medium text-stone-900 hover:text-marca-700 hover:underline"
+                        >
+                          v{v.version}
+                        </Link>
+                      )}
+                      {i === 0 && (
+                        <span className="ml-2">
+                          <Pastilla tono="verde">Vigente</Pastilla>
+                        </span>
+                      )}
+                    </td>
+                    <td className="text-stone-600">{v.titulo ?? "—"}</td>
+                    <td className="whitespace-nowrap text-stone-600">{fechaHora(v.creado_en)}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

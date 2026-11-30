@@ -4,6 +4,7 @@ import type { ListaPrecio, ListaPrecioItem, ParametroCosteo } from "@/lib/tipos"
 import { dispositionAdjunto } from "./nombre-archivo";
 import type { DatosListaDescarga } from "./tipos";
 import { esUuid } from "./uuid";
+import { nombreVersion } from "./versiones";
 
 export type ResultadoDescarga =
   | { ok: true; nombre: string; datos: DatosListaDescarga }
@@ -58,7 +59,8 @@ export async function cargarDatosDescarga({
 
   return {
     ok: true,
-    nombre: datosLista.nombre,
+    // Con la versión, para que dos versiones de la misma lista no bajen con el mismo nombre.
+    nombre: nombreVersion(datosLista.nombre, datosLista.version),
     datos: {
       titulo: datosLista.titulo ?? datosLista.nombre,
       items: (items.data ?? []) as ListaPrecioItem[],

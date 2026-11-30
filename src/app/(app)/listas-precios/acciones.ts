@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { aTexto } from "@/lib/formato";
 import { productosEnviados, validarItems } from "@/lib/listas-precios/items";
+import { esUuid } from "@/lib/listas-precios/uuid";
 
 export type EstadoFormularioLista = { error?: string } | undefined;
 
@@ -12,8 +13,12 @@ export async function crearListaPrecio(
   _estado: EstadoFormularioLista,
   formData: FormData,
 ): Promise<EstadoFormularioLista> {
+  // Con familia_id se guarda la versión siguiente de esa lista; sin ella,
+  // una lista nueva (versión 1) con el nombre del formulario.
+  const familiaId = aTexto(formData.get("familia_id"));
+  if (familiaId && !esUuid(familiaId)) return { error: "La lista de origen no es válida." };
   const nombre = aTexto(formData.get("nombre"));
-  if (!nombre) return { error: "La lista necesita un nombre." };
+  if (!familiaId && !nombre) return { error: "La lista necesita un nombre." };
 
   let crudo: unknown;
   try {
@@ -48,12 +53,16 @@ export async function crearListaPrecio(
   if ("errores" in validacion) return { error: validacion.errores.join(" ") };
 
   const { data, error } = await supabase.rpc("crear_lista_precio", {
+    p_familia_id: familiaId,
     p_nombre: nombre,
     p_titulo: aTexto(formData.get("titulo")),
     p_notas: aTexto(formData.get("notas")),
     p_items: validacion.items,
   });
   if (error) {
+    // LP001: nombre repetido; LP002: la familia se borró (ver 20261130000001).
+    if (error.code === "LP001") return { error: `${error.message}. ${error.hint ?? ""}`.trim() };
+    if (error.code === "LP002") return { error: "La lista de origen ya no existe; recargá la página." };
     // 23503: un producto del envío se borró mientras se editaba la lista.
     if (error.code === "23503") return { error: "Algún producto de la lista ya no existe; recargá la página." };
     return { error: `No se pudo guardar la lista: ${error.message}` };

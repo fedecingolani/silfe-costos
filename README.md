@@ -158,6 +158,22 @@ ambiente (por defecto, el activo); los borradores van arriba.
   que quedó "verificando" (respuesta perdida) se verifica con ARCA antes de volver a pedirlo.
 - Un autorizado no se modifica ni se borra; se puede duplicar como borrador nuevo.
 
+## Listas de precios
+
+En **Ventas → Listas de precios** (`/listas-precios`) cada lista (ej. "Mayorista") tiene
+versiones numeradas: v1, v2, v3…
+
+- Una versión guardada no se modifica. Para cambiar un precio, quitar un artículo o agregar uno
+  manual, se usa **Nueva versión** desde el detalle: abre el editor con los ítems de esa versión y
+  la guarda como la siguiente de la misma lista.
+- La vigente es la de mayor número. El índice y los selectores de presupuestos, remitos y
+  comprobantes muestran sólo las vigentes; un documento que ya usaba una versión anterior la
+  conserva, y en el editor aparece como "(versión anterior)".
+- **Duplicar como lista nueva** crea otra lista (versión 1), con otro nombre. El nombre de una
+  lista es único sin distinguir mayúsculas.
+- Las listas que existían antes de las versiones se agruparon por nombre: las de igual nombre
+  son versiones de la misma lista, en el orden en que se crearon.
+
 ## Seguridad
 
 Todas las tablas tienen RLS activo. El rol `anon` no tiene acceso a nada; el rol `authenticated`

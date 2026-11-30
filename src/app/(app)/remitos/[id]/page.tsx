@@ -9,6 +9,7 @@ import { ivaDelComprobante } from "@/lib/comprobantes/pdf-datos";
 import { NOMBRES_ESTADO, TONO_ESTADO, nombreComprobante, numeroVisible } from "@/lib/comprobantes/listado";
 import { permisosRemito } from "@/lib/remitos/editor";
 import { NOMBRES_ESTADO_REMITO, TONO_ESTADO_REMITO } from "@/lib/remitos/listado";
+import { nombreVersion } from "@/lib/listas-precios/versiones";
 import { numeroVisibleRemito } from "@/lib/remitos/numero";
 import {
   NOMBRES_CONDICION_PAGO,
@@ -78,7 +79,10 @@ export default async function RemitoPage({ params }: { params: Promise<{ id: str
   // ----- Borrador o emitido sin facturar: se edita -----------------------------
 
   if (permisos.puedeEditar) {
-    const [contexto, transportes] = await Promise.all([cargarContextoEditor(supabase), cargarTransportes(supabase)]);
+    const [contexto, transportes] = await Promise.all([
+      cargarContextoEditor(supabase, r.lista_precio_id),
+      cargarTransportes(supabase),
+    ]);
     if (typeof contexto === "string" || typeof transportes === "string") {
       const error = typeof contexto === "string" ? contexto : transportes;
       return <p className="text-sm text-red-700">Error al cargar los datos del remito: {error as string}</p>;
@@ -118,7 +122,11 @@ export default async function RemitoPage({ params }: { params: Promise<{ id: str
       ? supabase.from("transporte").select("nombre").eq("id", r.transporte_id).maybeSingle()
       : Promise.resolve({ data: null }),
     r.lista_precio_id
-      ? supabase.from("lista_precio").select("nombre").eq("id", r.lista_precio_id).maybeSingle()
+      ? supabase
+          .from("lista_precio")
+          .select("version, lista_precio_familia(nombre)")
+          .eq("id", r.lista_precio_id)
+          .maybeSingle()
       : Promise.resolve({ data: null }),
     conFacturas
       ? supabase.from("v_remito_item_pendiente").select("remito_item_id, facturado, pendiente").eq("remito_id", id)
@@ -127,6 +135,8 @@ export default async function RemitoPage({ params }: { params: Promise<{ id: str
       ? supabase.from("comprobante_item").select("comprobante_id").in("remito_item_id", itemIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
+  const familiaLista = (listaData?.lista_precio_familia as unknown as { nombre: string } | null)?.nombre;
+  const nombreListaRemito = listaData && familiaLista ? nombreVersion(familiaLista, Number(listaData.version)) : null;
   const errorFacturado = pendientesRes.error ?? vinculosRes.error;
   if (errorFacturado) {
     return <p className="text-sm text-red-700">Error al cargar lo facturado del remito: {errorFacturado.message}</p>;
@@ -177,7 +187,7 @@ export default async function RemitoPage({ params }: { params: Promise<{ id: str
             <Dato etiqueta="Emitido">{fechaHora(r.emitido_en)}</Dato>
             <Dato etiqueta="Condición de pago">{NOMBRES_CONDICION_PAGO[r.condicion_pago]}</Dato>
             <Dato etiqueta="Vencimiento del cobro">{fecha(r.fecha_vencimiento_pago)}</Dato>
-            <Dato etiqueta="Lista de precios">{listaData?.nombre ?? "—"}</Dato>
+            <Dato etiqueta="Lista de precios">{nombreListaRemito ?? "—"}</Dato>
             {r.observaciones && (
               <div className="col-span-2">
                 <Dato etiqueta="Observaciones">{r.observaciones}</Dato>

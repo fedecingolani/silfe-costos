@@ -29,6 +29,8 @@ function clienteStub(respuestas: Record<string, Respuesta>) {
 
 const lista = {
   id: ID,
+  familia_id: "f1",
+  version: 2,
   nombre: "Diciembre 2023",
   titulo: "LISTA DE PRECIOS DICIEMBRE 2023",
   notas: null,
@@ -82,7 +84,7 @@ describe("cargarDatosDescarga", () => {
     const resultado = await cargarDatosDescarga({ id: ID, conLogo: true, cliente });
     expect(resultado.ok).toBe(true);
     if (!resultado.ok) return;
-    expect(resultado.nombre).toBe("Diciembre 2023");
+    expect(resultado.nombre).toBe("Diciembre 2023 v2");
     expect(resultado.datos).toMatchObject({
       titulo: "LISTA DE PRECIOS DICIEMBRE 2023",
       textoDestacado: "EJEMPLO – 30 AÑOS",
