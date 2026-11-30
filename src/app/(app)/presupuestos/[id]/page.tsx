@@ -72,7 +72,7 @@ export default async function PresupuestoPage({ params }: { params: Promise<{ id
   // ----- Abierto: se edita ------------------------------------------------------
 
   if (p.estado === "abierto") {
-    const contexto = await cargarContextoEditor(supabase);
+    const contexto = await cargarContextoEditor(supabase, p.lista_precio_id);
     if (typeof contexto === "string") {
       return <p className="text-sm text-red-700">Error al cargar los datos del presupuesto: {contexto}</p>;
     }

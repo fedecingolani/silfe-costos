@@ -21,6 +21,8 @@ export type FilaEditor = ItemListaEnviado & {
 };
 
 export type DatosIniciales = {
+  /** Familia de la que se guarda la versión siguiente; null para una lista nueva. */
+  familiaId: string | null;
   nombre: string;
   titulo: string;
   notas: string;
@@ -128,7 +130,7 @@ export function EditorLista({ iniciales }: { iniciales: DatosIniciales }) {
     const mensajes: string[] = [];
     const marcadas = new Set<string>();
 
-    if (nombre.trim() === "") mensajes.push("La lista necesita un nombre.");
+    if (!iniciales.familiaId && nombre.trim() === "") mensajes.push("La lista necesita un nombre.");
     if (filas.length === 0) mensajes.push("La lista necesita al menos un ítem.");
 
     filas.forEach((fila, i) => {
@@ -164,6 +166,7 @@ export function EditorLista({ iniciales }: { iniciales: DatosIniciales }) {
   return (
     <form action={accion} onSubmit={validar} className="space-y-4" noValidate>
       <input type="hidden" name="items" value={JSON.stringify(items)} />
+      {iniciales.familiaId && <input type="hidden" name="familia_id" value={iniciales.familiaId} />}
 
       {errores.length > 0 && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -180,8 +183,23 @@ export function EditorLista({ iniciales }: { iniciales: DatosIniciales }) {
         <div className="grid gap-3 p-4 md:grid-cols-2">
           <div>
             <label className="etiqueta">Nombre *</label>
-            <input name="nombre" required value={nombre} onChange={(e) => setNombre(e.target.value)} className="campo" />
-            <p className="mt-1 text-xs text-stone-500">Nombre interno, para encontrarla en el índice.</p>
+            {iniciales.familiaId ? (
+              <>
+                <input value={nombre} readOnly className="campo bg-stone-100 text-stone-600" />
+                <p className="mt-1 text-xs text-stone-500">Se guarda como la versión siguiente de esta lista.</p>
+              </>
+            ) : (
+              <>
+                <input
+                  name="nombre"
+                  required
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                  className="campo"
+                />
+                <p className="mt-1 text-xs text-stone-500">Nombre interno, para encontrarla en el índice.</p>
+              </>
+            )}
           </div>
           <div>
             <label className="etiqueta">Título</label>
@@ -380,11 +398,11 @@ export function EditorLista({ iniciales }: { iniciales: DatosIniciales }) {
           Cancelar
         </Link>
         <button disabled={pendiente} className="boton-primario">
-          {pendiente ? "Guardando…" : "Guardar lista"}
+          {pendiente ? "Guardando…" : iniciales.familiaId ? "Guardar versión" : "Guardar lista"}
         </button>
       </div>
       <p className="text-right text-xs text-stone-500">
-        Una lista guardada no se puede modificar. Para corregirla, se duplica.
+        Una versión guardada no se puede modificar. Para cambiarla, se guarda una versión nueva.
       </p>
 
       <ModalError estado={estado} />

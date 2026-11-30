@@ -171,7 +171,7 @@ export default async function ComprobantePage({ params }: { params: Promise<{ id
   // ----- Borrador o rechazado: se edita ---------------------------------------
 
   if (c.estado === "borrador" || c.estado === "rechazado") {
-    const contexto = await cargarContextoEditor(supabase);
+    const contexto = await cargarContextoEditor(supabase, c.lista_precio_id);
     if (typeof contexto === "string") {
       return <p className="text-sm text-red-700">Error al cargar los datos del comprobante: {contexto}</p>;
     }

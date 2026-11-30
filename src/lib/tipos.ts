@@ -690,9 +690,14 @@ export type ParametroCosteo = {
   lista_contacto: string | null;
 };
 
-/** Lista de precios guardada. Inmutable: para corregirla se duplica. */
+/** Versión de una lista de precios. Inmutable: para cambiarla se guarda la versión siguiente de su familia. */
 export type ListaPrecio = {
   id: string;
+  /** Familia (ej. "Mayorista") que agrupa las versiones. */
+  familia_id: string;
+  /** 1, 2, 3…; la vigente es la de mayor número de su familia. */
+  version: number;
+  /** Nombre de la familia al guardar la versión. */
   nombre: string;
   /** Encabezado impreso (ej. "LISTA DE PRECIOS DICIEMBRE 2023"). */
   titulo: string | null;
