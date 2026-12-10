@@ -212,6 +212,15 @@ export default async function RemitoPage({ params }: { params: Promise<{ id: str
             <Dato etiqueta="Condición IVA">{cliente?.condicion_iva ?? "—"}</Dato>
             <Dato etiqueta="Transporte">{transporteData?.nombre ?? "Sin transporte"}</Dato>
             <Dato etiqueta="Domicilio de entrega">{r.domicilio_entrega ?? "—"}</Dato>
+            <Dato etiqueta="Ubicación en Google Maps">
+              {r.ubicacion_url ? (
+                <a href={r.ubicacion_url} target="_blank" rel="noopener noreferrer" className="break-all text-marca-700 hover:underline">
+                  {r.ubicacion_url}
+                </a>
+              ) : (
+                "—"
+              )}
+            </Dato>
             <Dato etiqueta="Bultos total">{numero(r.bultos_total, 0)}</Dato>
             <Dato etiqueta="Valor declarado">{pesos(r.valor_declarado)}</Dato>
           </dl>

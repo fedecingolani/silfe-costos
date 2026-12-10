@@ -35,6 +35,15 @@ function textoDePagina(pagina: PDFPage): string {
     .join("\n");
 }
 
+/** Cantidad de figuras rellenas (operador f) que dibuja una página: los módulos de un QR son eso. */
+function rectangulos(pagina: PDFPage): number {
+  return streamsDePagina(pagina).reduce((total, stream) => {
+    const filtro = stream.dict.get(PDFName.of("Filter"));
+    const bytes = filtro ? inflateSync(stream.contents) : stream.contents;
+    return total + Buffer.from(bytes).toString("latin1").split(/\s+/).filter((operador) => operador === "f").length;
+  }, 0);
+}
+
 function datos(cambios: Partial<Parameters<typeof armarDatosPdfRemito>[0]> = {}) {
   return armarDatosPdfRemito({
     remito: REMITO_EJEMPLO,
@@ -83,6 +92,24 @@ describe("generarPdfRemito", () => {
       expect(texto.split("\n")).toContain(esperado);
     }
     expect(texto).not.toMatch(/Total: \$/);
+  });
+
+  it("con ubicación dibuja su QR con el título; sin ubicación, no", async () => {
+    const con = await textos(datos());
+    const sin = await textos(datos({ remito: { ...REMITO_EJEMPLO, ubicacion_url: null } }));
+    expect(con.paginas[0].split("\n")).toContain("Ubicación de entrega");
+    expect(sin.paginas[0]).not.toContain("Ubicación de entrega");
+    // El QR son rectángulos rellenos: sin él quedan sólo los de la página.
+    expect(rectangulos(con.doc.getPage(0))).toBeGreaterThan(rectangulos(sin.doc.getPage(0)) + 100);
+  });
+
+  it("el QR va sólo en la última página, con el pie", async () => {
+    const { remito, items } = ejemploRemitoConItems(80);
+    const { doc, paginas } = await textos(datos({ remito: { ...remito, ubicacion_url: REMITO_EJEMPLO.ubicacion_url }, items }));
+    expect(paginas.length).toBeGreaterThan(1);
+    expect(paginas[0]).not.toContain("Ubicación de entrega");
+    expect(paginas.at(-1)).toContain("Ubicación de entrega");
+    expect(rectangulos(doc.getPage(paginas.length - 1))).toBeGreaterThan(rectangulos(doc.getPage(0)) + 100);
   });
 
   it("con precios dibuja los totales como la factura", async () => {

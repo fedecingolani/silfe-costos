@@ -63,6 +63,11 @@ describe("armarDatosPdfRemito", () => {
     });
   });
 
+  it("lleva el enlace de la ubicación de entrega, vacío si el remito no tiene", () => {
+    expect(armar().ubicacionUrl).toBe("https://maps.app.goo.gl/AbCdEfGhIjKlMnOp9");
+    expect(armar({ remito: { ...REMITO_EJEMPLO, ubicacion_url: null } }).ubicacionUrl).toBe("");
+  });
+
   it("sin transporte ni domicilio de entrega, sale —", () => {
     const datos = armar({ transporte: null, remito: { ...REMITO_EJEMPLO, domicilio_entrega: "  " } });
     expect(datos.entrega).toEqual({ transporte: "—", domicilio: "—" });

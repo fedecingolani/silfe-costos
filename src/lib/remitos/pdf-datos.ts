@@ -38,6 +38,7 @@ export type FilaRemitoPdf = Pick<
   | "fecha"
   | "estado"
   | "domicilio_entrega"
+  | "ubicacion_url"
   | "observaciones"
   | "neto"
   | "no_gravado"
@@ -56,7 +57,7 @@ export type ClientePdfRemito = Pick<
 
 /** Columnas que se leen de la base para el PDF (nunca nada de arca_credencial). */
 export const COLUMNAS_REMITO_PDF =
-  "id, punto_venta, numero, cliente_id, transporte_id, fecha, estado, domicilio_entrega, observaciones, " +
+  "id, punto_venta, numero, cliente_id, transporte_id, fecha, estado, domicilio_entrega, ubicacion_url, observaciones, " +
   "neto, no_gravado, iva, total, valor_declarado, bultos_total";
 export const COLUMNAS_ITEM_REMITO_PDF =
   "codigo, descripcion, observaciones, unidad, cantidad, precio_unitario, descuento_pct, gravado, alicuota_iva, " +
@@ -75,6 +76,8 @@ export type DatosPdfRemito = {
   receptor: { razonSocial: string; domicilio: string; cuit: string; condicionIva: string };
   /** Nombre del transporte y domicilio de entrega; "—" si no tiene. */
   entrega: { transporte: string; domicilio: string };
+  /** Enlace a la ubicación de entrega, que el PDF dibuja como QR; vacío si el remito no tiene. */
+  ubicacionUrl: string;
   /** Sin precios, los campos de importes de cada ítem quedan vacíos. */
   items: ItemRemitoPdf[];
   /** Totales como en la factura; null si el remito sale sin precios. */
@@ -158,6 +161,7 @@ export function armarDatosPdfRemito({
       condicionIva: oGuion(cliente?.condicion_iva),
     },
     entrega: { transporte: oGuion(transporte), domicilio: oGuion(r.domicilio_entrega) },
+    ubicacionUrl: r.ubicacion_url?.trim() ?? "",
     items: valorizados.map((item, i) => ({
       ...(conPrecios
         ? item

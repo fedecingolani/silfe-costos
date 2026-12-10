@@ -82,6 +82,33 @@ export function leerValorDeclarado(valor: string, sugerido: number): number | nu
   return centavos === null || centavos < 0n ? null : desescalar(centavos, 2);
 }
 
+// ----- Ubicación de entrega -------------------------------------------------
+
+/** Largo máximo del enlace (el mismo que acepta la base). */
+export const MAX_UBICACION_URL = 1000;
+
+export const MENSAJE_UBICACION_INVALIDA =
+  "El enlace de la ubicación no es válido: pegá el enlace completo de Google Maps (empieza con https://).";
+
+/**
+ * Enlace a la ubicación de entrega, tal como se pega desde Google Maps:
+ * vacío es null (sin QR); un enlace http o https, el enlace sin espacios
+ * alrededor; cualquier otra cosa, undefined (error).
+ */
+export function leerUbicacionUrl(valor: unknown): string | null | undefined {
+  if (valor === undefined || valor === null) return null;
+  if (typeof valor !== "string") return undefined;
+  const enlace = valor.trim();
+  if (enlace === "") return null;
+  if (enlace.length > MAX_UBICACION_URL || /\s/.test(enlace)) return undefined;
+  try {
+    const url = new URL(enlace);
+    return (url.protocol === "https:" || url.protocol === "http:") && url.hostname !== "" ? enlace : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // ----- Validación -----------------------------------------------------------
 
 export const MENSAJE_VALOR_DECLARADO_INVALIDO = "El valor declarado no puede ser negativo ni estar mal escrito.";

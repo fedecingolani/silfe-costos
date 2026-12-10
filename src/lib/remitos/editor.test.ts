@@ -4,6 +4,8 @@ import {
   bultosTotal,
   erroresRemito,
   leerBultos,
+  leerUbicacionUrl,
+  MAX_UBICACION_URL,
   leerValorDeclarado,
   permisosRemito,
   puedeAnular,
@@ -164,6 +166,34 @@ describe("erroresRemito", () => {
   it("punto de venta: entero positivo", () => {
     expect(erroresRemito({ ...datos, puntoVenta: "0" })).toEqual(["Elegí el punto de venta."]);
     expect(erroresRemito({ ...datos, puntoVenta: 3 })).toEqual([]);
+  });
+});
+
+describe("leerUbicacionUrl", () => {
+  it("vacío o ausente: sin enlace", () => {
+    expect(leerUbicacionUrl("")).toBeNull();
+    expect(leerUbicacionUrl("   ")).toBeNull();
+    expect(leerUbicacionUrl(undefined)).toBeNull();
+    expect(leerUbicacionUrl(null)).toBeNull();
+  });
+
+  it("acepta los enlaces que da Google Maps, sin los espacios de alrededor", () => {
+    expect(leerUbicacionUrl(" https://maps.app.goo.gl/AbCdEfGhIjKlMnOp9 ")).toBe("https://maps.app.goo.gl/AbCdEfGhIjKlMnOp9");
+    const largo = "https://www.google.com/maps/place/Cinco+Saltos,+R%C3%ADo+Negro/@-38.82,-68.06,14z?entry=ttu";
+    expect(leerUbicacionUrl(largo)).toBe(largo);
+  });
+
+  it("rechaza lo que no es un enlace http o https", () => {
+    for (const valor of ["Ruta 151 Km 4", "maps.app.goo.gl/AbC", "javascript:alert(1)", "ftp://maps.example/x", "https://", 5]) {
+      expect(leerUbicacionUrl(valor)).toBeUndefined();
+    }
+    expect(leerUbicacionUrl("https://maps.app.goo.gl/a b")).toBeUndefined();
+  });
+
+  it("rechaza un enlace más largo que el máximo", () => {
+    const base = "https://maps.example/";
+    expect(leerUbicacionUrl(base + "a".repeat(MAX_UBICACION_URL - base.length))).not.toBeUndefined();
+    expect(leerUbicacionUrl(base + "a".repeat(MAX_UBICACION_URL - base.length + 1))).toBeUndefined();
   });
 });
 

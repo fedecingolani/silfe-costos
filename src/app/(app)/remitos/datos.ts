@@ -11,7 +11,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 /** Columnas explícitas del remito y sus ítems. */
 export const COLUMNAS_REMITO =
   "id, punto_venta, numero, cliente_id, fecha, fecha_vencimiento_pago, condicion_pago, lista_precio_id, " +
-  "transporte_id, domicilio_entrega, observaciones, neto, no_gravado, iva, total, valor_declarado, bultos_total, " +
+  "transporte_id, domicilio_entrega, ubicacion_url, observaciones, neto, no_gravado, iva, total, valor_declarado, bultos_total, " +
   "estado, emitido_en, anulado_en, creado_por, creado_en, actualizado_en";
 export const COLUMNAS_ITEM_REMITO =
   "id, remito_id, orden, producto_id, codigo, descripcion, observaciones, unidad, cantidad, precio_unitario, " +

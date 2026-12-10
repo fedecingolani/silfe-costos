@@ -157,6 +157,35 @@ function enUnaLinea(texto: string, fuente: PDFFont, maximo: number, minimo: numb
 }
 
 /**
+ * QR vectorial de un texto en el cuadrado (x, y, lado), con su zona de
+ * silencio adentro: cada tramo horizontal de módulos oscuros es un rectángulo.
+ */
+export function dibujarQr(pagina: PDFPage, texto: string, x: number, y: number, lado: number): void {
+  const matriz = matrizQr(texto);
+  const modulo = lado / (matriz.length + ZONA_SILENCIO * 2);
+  const origenX = x + ZONA_SILENCIO * modulo;
+  const origenY = y + lado - ZONA_SILENCIO * modulo;
+  matriz.forEach((fila, f) => {
+    let c = 0;
+    while (c < fila.length) {
+      if (!fila[c]) {
+        c += 1;
+        continue;
+      }
+      const inicio = c;
+      while (c < fila.length && fila[c]) c += 1;
+      pagina.drawRectangle({
+        x: origenX + inicio * modulo,
+        y: origenY - (f + 1) * modulo,
+        width: (c - inicio) * modulo,
+        height: modulo,
+        color: NEGRO,
+      });
+    }
+  });
+}
+
+/**
  * Bloque izquierdo del encabezado: logo, nombre de fantasía (en negrita y
  * más grande), razón social, domicilio y contacto (en letra chica). El
  * nombre y el contacto se omiten si están vacíos: sin ellos, el bloque queda
@@ -445,29 +474,7 @@ export async function generarPdfComprobante(datos: DatosPdfComprobante, logoByte
     // Un presupuesto o un comprobante X no es fiscal: sin QR, leyenda de ARCA ni CAE.
     if (noFiscal) return;
 
-    // QR vectorial: cada tramo horizontal de módulos oscuros es un rectángulo.
-    const matriz = matrizQr(datos.qrUrl);
-    const modulo = LADO_QR / (matriz.length + ZONA_SILENCIO * 2);
-    const origenX = MARGEN + ZONA_SILENCIO * modulo;
-    const origenY = Y_QR + LADO_QR - ZONA_SILENCIO * modulo;
-    matriz.forEach((fila, f) => {
-      let c = 0;
-      while (c < fila.length) {
-        if (!fila[c]) {
-          c += 1;
-          continue;
-        }
-        const inicio = c;
-        while (c < fila.length && fila[c]) c += 1;
-        pagina.drawRectangle({
-          x: origenX + inicio * modulo,
-          y: origenY - (f + 1) * modulo,
-          width: (c - inicio) * modulo,
-          height: modulo,
-          color: NEGRO,
-        });
-      }
-    });
+    dibujarQr(pagina, datos.qrUrl, MARGEN, Y_QR, LADO_QR);
 
     const xLeyenda = MARGEN + LADO_QR + 8;
     escribir(pagina, "ARCA", xLeyenda, Y_QR + 58, negrita, 16);

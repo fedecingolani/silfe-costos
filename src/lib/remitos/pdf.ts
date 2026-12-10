@@ -9,12 +9,13 @@
  * Si los ítems no entran, siguen en otras páginas: el encabezado, el cliente
  * y la entrega se repiten, el pie va sólo en la última y todas llevan
  * "Página N de M". Un remito anulado lleva la marca "ANULADO" en cada
- * página. No es fiscal: sin código de ARCA, CAE ni QR. Función pura: los
- * bytes del logo llegan como parámetro.
+ * página. No es fiscal: sin código de ARCA, CAE ni QR de ARCA. Si tiene el
+ * enlace de la ubicación de entrega, lo lleva como QR junto al "Recibí
+ * conforme". Función pura: los bytes del logo llegan como parámetro.
  */
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { incrustarLogo } from "@/lib/empresa/pdf-logo";
-import { crearSaneador, dibujarBloqueEmisor, partirEnLineas, recortar } from "@/lib/comprobantes/pdf";
+import { crearSaneador, dibujarBloqueEmisor, dibujarQr, partirEnLineas, recortar } from "@/lib/comprobantes/pdf";
 import { paginar } from "@/lib/comprobantes/pdf-datos";
 import type { DatosPdfRemito, ItemRemitoPdf } from "./pdf-datos";
 
@@ -64,6 +65,10 @@ const Y_OBSERVACIONES = 146;
 const Y_CONFORME = 32;
 const ALTO_CONFORME = 88;
 const Y_FIRMA = 52;
+// QR de la ubicación de entrega, a la derecha del «Recibí conforme» (que se angosta para hacerle lugar).
+const LADO_QR_UBICACION = 78;
+const ANCHO_ZONA_QR = 92;
+const TITULO_QR_UBICACION = "Ubicación de entrega";
 
 const NEGRO = rgb(0, 0, 0);
 const GRIS = rgb(0.35, 0.35, 0.35);
@@ -311,17 +316,26 @@ export async function generarPdfRemito(datos: DatosPdfRemito, logoBytes?: Uint8A
       );
     }
 
+    // QR de la ubicación de entrega, a la derecha; el recuadro de conforme le deja el lugar.
+    const anchoConforme = datos.ubicacionUrl ? ANCHO_UTIL - ANCHO_ZONA_QR : ANCHO_UTIL;
+    if (datos.ubicacionUrl) {
+      const xZona = DERECHA - ANCHO_ZONA_QR + 6;
+      const anchoZona = ANCHO_ZONA_QR - 6;
+      escribir(pagina, TITULO_QR_UBICACION, xZona + anchoZona / 2, Y_CONFORME + ALTO_CONFORME - 7, negrita, 7, "centro");
+      dibujarQr(pagina, datos.ubicacionUrl, xZona + (anchoZona - LADO_QR_UBICACION) / 2, Y_CONFORME, LADO_QR_UBICACION);
+    }
+
     // Recibí conforme: firma, aclaración y fecha de quien recibe.
     pagina.drawRectangle({
       x: MARGEN,
       y: Y_CONFORME,
-      width: ANCHO_UTIL,
+      width: anchoConforme,
       height: ALTO_CONFORME,
       borderColor: NEGRO,
       borderWidth: 0.8,
     });
     escribir(pagina, datos.conforme.titulo, MARGEN + 8, Y_CONFORME + ALTO_CONFORME - 13, negrita, 9);
-    const anchoCampo = ANCHO_UTIL / datos.conforme.campos.length;
+    const anchoCampo = anchoConforme / datos.conforme.campos.length;
     datos.conforme.campos.forEach((campo, i) => {
       const x0 = MARGEN + i * anchoCampo + 15;
       const x1 = MARGEN + (i + 1) * anchoCampo - 15;
