@@ -78,11 +78,16 @@ describe("generarPdfRemito", () => {
       "Firma",
       "Aclaración",
       "Fecha",
-      "Total: $ 1.694.000,00",
       "Página 1 de 1",
     ]) {
       expect(texto.split("\n")).toContain(esperado);
     }
+    expect(texto).not.toMatch(/Total: \$/);
+  });
+
+  it("con precios dibuja los totales como la factura", async () => {
+    const { paginas } = await textos(datos({ conPrecios: true }));
+    expect(paginas[0].split("\n")).toContain("Total: $ 1.694.000,00");
   });
 
   it("no lleva nada fiscal: ni CAE, ni la leyenda de ARCA", async () => {

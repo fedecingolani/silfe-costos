@@ -87,7 +87,7 @@ describe("armarDatosPdfRemito", () => {
   });
 
   it("el valor declarado es el guardado, distinto del total de los ítems", () => {
-    const datos = armar();
+    const datos = armar({ conPrecios: true });
     expect(datos.valorDeclarado).toBe("$ 1.500.000,00");
     expect(datos.precios?.total).toBe("$ 1.694.000,00");
   });
@@ -101,9 +101,10 @@ describe("armarDatosPdfRemito", () => {
     expect(armar().conforme).toEqual({ titulo: "Recibí conforme", campos: ["Firma", "Aclaración", "Fecha"] });
   });
 
-  it("por defecto muestra los precios", () => {
-    expect(MOSTRAR_PRECIOS_REMITO).toBe(true);
-    expect(armar().precios).not.toBeNull();
+  it("por defecto no va valorizado: sin precios, con valor declarado", () => {
+    expect(MOSTRAR_PRECIOS_REMITO).toBe(false);
+    expect(armar().precios).toBeNull();
+    expect(armar().valorDeclarado).toBe("$ 1.500.000,00");
   });
 
   it("con precios: ítems valorizados, IVA por alícuota y totales como la factura", () => {
