@@ -25,6 +25,8 @@ import {
   leerBultos,
   leerPuntoVenta,
   leerValorDeclarado,
+  MENSAJE_UBICACION_INVALIDA,
+  leerUbicacionUrl,
   mensajeBultosInvalidos,
   valorDeclaradoSugerido,
   type FilaItemRemitoEnviada,
@@ -44,6 +46,8 @@ export type RemitoEnviado = {
   /** Vacío: sin transporte. */
   transporteId: string | null;
   domicilioEntrega: string;
+  /** Enlace de Google Maps de la entrega. Vacío: sin QR. */
+  ubicacionUrl: string;
   observaciones: string;
   /** Texto del campo. Vacío: la suma de los importes. */
   valorDeclarado: string;
@@ -62,6 +66,7 @@ export type CabeceraRemitoGuardada = {
   lista_precio_id: string | null;
   transporte_id: string | null;
   domicilio_entrega: string | null;
+  ubicacion_url: string | null;
   observaciones: string | null;
   valor_declarado: number;
   neto: number;
@@ -147,6 +152,9 @@ export function armarRemito(
   const transporteId = idOpcional(enviado.transporteId);
   if (transporteId === undefined) errores.push("El transporte elegido no es válido.");
 
+  const ubicacionUrl = leerUbicacionUrl(enviado.ubicacionUrl);
+  if (ubicacionUrl === undefined) errores.push(MENSAJE_UBICACION_INVALIDA);
+
   if (enviado.items.length === 0) errores.push("Agregá al menos un ítem.");
   const { items, errores: erroresItems } = armarItems(enviado.items, contexto.productos);
   const bultos = enviado.items.map((valor: unknown) => leerBultos(esObjeto(valor) ? valor.bultos : undefined));
@@ -179,6 +187,7 @@ export function armarRemito(
         lista_precio_id: listaPrecioId ?? null,
         transporte_id: transporteId ?? null,
         domicilio_entrega: texto(enviado.domicilioEntrega),
+        ubicacion_url: ubicacionUrl ?? null,
         observaciones: texto(enviado.observaciones),
         valor_declarado: valorDeclarado!,
         neto: totales.neto,
@@ -213,6 +222,7 @@ export type EditorRemito = {
   /** Vacío: sin transporte. */
   transporteId: string;
   domicilioEntrega: string;
+  ubicacionUrl: string;
   observaciones: string;
   valorDeclarado: ValorDeclarado;
   filas: FilaItemRemito[];
@@ -239,6 +249,7 @@ export function remitoEnviado(editor: EditorRemito): RemitoEnviado {
     listaPrecioId: editor.listaPrecioId,
     transporteId: editor.transporteId === "" ? null : editor.transporteId,
     domicilioEntrega: editor.domicilioEntrega,
+    ubicacionUrl: editor.ubicacionUrl,
     observaciones: editor.observaciones,
     valorDeclarado: editor.valorDeclarado.valor,
     items: editor.filas.map(filaRemitoEnviada),
@@ -271,6 +282,7 @@ export function editorDeRemito(
     listaPrecioId: remito.lista_precio_id,
     transporteId: remito.transporte_id ?? "",
     domicilioEntrega: remito.domicilio_entrega ?? "",
+    ubicacionUrl: remito.ubicacion_url ?? "",
     observaciones: remito.observaciones ?? "",
     valorDeclarado: { valor: desescalar(guardado, 2).toFixed(2), manual: guardado !== sugerido },
     filas,

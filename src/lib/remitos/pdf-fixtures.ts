@@ -12,6 +12,7 @@ export const REMITO_EJEMPLO: FilaRemitoPdf = {
   fecha: "2026-11-04",
   estado: "emitido",
   domicilio_entrega: "Ruta 151 Km 4, Cinco Saltos, Río Negro",
+  ubicacion_url: "https://maps.app.goo.gl/AbCdEfGhIjKlMnOp9",
   observaciones: "Entregar por la tarde",
   neto: 1400000,
   no_gravado: 0,

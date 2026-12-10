@@ -1048,6 +1048,8 @@ export type Remito = {
   transporte_id: string | null;
   /** Texto libre; arranca con el domicilio del cliente. */
   domicilio_entrega: string | null;
+  /** Enlace a la ubicación de entrega (Google Maps). El PDF lo imprime como QR. */
+  ubicacion_url: string | null;
   observaciones: string | null;
   /** Neto gravado. */
   neto: number;

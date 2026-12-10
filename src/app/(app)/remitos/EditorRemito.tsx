@@ -19,6 +19,7 @@ import {
 import {
   bultosTotal,
   erroresRemito,
+  MAX_UBICACION_URL,
   valorDeclaradoAlCambiarItems,
   valorDeclaradoEditado,
   valorDeclaradoInicial,
@@ -56,6 +57,7 @@ function editorNuevo(contexto: Pick<ContextoEditor, "listas" | "puntosVenta">, h
     listaPrecioId: contexto.listas[0]?.id ?? null,
     transporteId: "",
     domicilioEntrega: "",
+    ubicacionUrl: "",
     observaciones: "",
     valorDeclarado: valorDeclaradoInicial(filas.map(filaRemitoEnviada)),
     filas,
@@ -103,6 +105,7 @@ export function EditorRemito({
   });
   const [transporteId, setTransporteId] = useState(inicial.transporteId);
   const [domicilioEntrega, setDomicilioEntrega] = useState(inicial.domicilioEntrega);
+  const [ubicacionUrl, setUbicacionUrl] = useState(inicial.ubicacionUrl);
   const [items, setItems] = useState<Items>({ filas: inicial.filas, valorDeclarado: inicial.valorDeclarado });
   const [precios, setPrecios] = useState(() => mapaPrecios(preciosIniciales));
   const { filas, valorDeclarado } = items;
@@ -134,7 +137,7 @@ export function EditorRemito({
     });
   }
 
-  /** Al elegir otro cliente, transporte y domicilio de entrega arrancan con los suyos. */
+  /** Al elegir otro cliente, transporte y domicilio de entrega arrancan con los suyos; la ubicación se vacía. */
   async function cambiarCliente(nuevo: ClienteEncontrado | null) {
     setCliente(nuevo);
     if (!nuevo) return;
@@ -142,6 +145,7 @@ export function EditorRemito({
     if (!entrega) return;
     setTransporteId(entrega.transporteId);
     setDomicilioEntrega(entrega.domicilioEntrega);
+    setUbicacionUrl("");
   }
 
   // ----- Acciones -----------------------------------------------------------
@@ -155,6 +159,7 @@ export function EditorRemito({
     listaPrecioId: comerciales.listaId,
     transporteId,
     domicilioEntrega,
+    ubicacionUrl,
     observaciones: comerciales.observaciones,
     valorDeclarado,
     filas,
@@ -270,6 +275,24 @@ export function EditorRemito({
               placeholder="Dirección, localidad, provincia"
               className="campo"
             />
+          </div>
+          <div className="sm:col-span-6">
+            <label className="etiqueta" htmlFor="ubicacion-url">
+              Ubicación en Google Maps
+            </label>
+            <input
+              id="ubicacion-url"
+              type="url"
+              inputMode="url"
+              value={ubicacionUrl}
+              onChange={(e) => setUbicacionUrl(e.target.value)}
+              placeholder="https://maps.app.goo.gl/…"
+              maxLength={MAX_UBICACION_URL}
+              className="campo"
+            />
+            <p className="mt-1 text-xs text-stone-500">
+              Opcional. Pegá el enlace de «Compartir» de Google Maps: el remito lo imprime como un código QR.
+            </p>
           </div>
         </div>
       </Tarjeta>

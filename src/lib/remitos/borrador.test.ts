@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MENSAJE_UBICACION_INVALIDA } from "./editor";
 import type { ProductoCatalogo } from "@/lib/comprobantes/borrador";
 import type { ProductoVendible } from "@/lib/ventas/filas";
 import type { Remito, RemitoItem } from "@/lib/tipos";
@@ -32,6 +33,7 @@ const enviado = (cambios: Partial<RemitoEnviado> = {}): RemitoEnviado => ({
   listaPrecioId: LISTA,
   transporteId: TRANSPORTE,
   domicilioEntrega: "  Ruta 22 km 1200, Allen ",
+  ubicacionUrl: "  https://maps.app.goo.gl/AbCdEfGhIjKlMnOp9 ",
   observaciones: " Frágil ",
   valorDeclarado: "",
   items: [
@@ -78,6 +80,7 @@ describe("armarRemito", () => {
         "lista_precio_id",
         "transporte_id",
         "domicilio_entrega",
+        "ubicacion_url",
         "observaciones",
         "valor_declarado",
         "neto",
@@ -95,6 +98,7 @@ describe("armarRemito", () => {
       lista_precio_id: LISTA,
       transporte_id: TRANSPORTE,
       domicilio_entrega: "Ruta 22 km 1200, Allen",
+      ubicacion_url: "https://maps.app.goo.gl/AbCdEfGhIjKlMnOp9",
       observaciones: "Frágil",
       // Vacío: la suma de los importes.
       valor_declarado: 2300.9,
@@ -147,6 +151,13 @@ describe("armarRemito", () => {
   it("respeta un valor declarado cargado a mano, aunque difiera de la suma", () => {
     expect(armado({ valorDeclarado: "1500,50" }).cabecera.valor_declarado).toBe(1500.5);
     expect(armado({ valorDeclarado: "0" }).cabecera.valor_declarado).toBe(0);
+  });
+
+  it("la ubicación es opcional: vacía va null; si no es un enlace, es un error", () => {
+    expect(armado({ ubicacionUrl: "  " }).cabecera.ubicacion_url).toBeNull();
+    expect(armarRemito({ ...enviado(), ubicacionUrl: "Ruta 22 km 1200" }, contexto)).toEqual({
+      errores: [MENSAJE_UBICACION_INVALIDA],
+    });
   });
 
   it("con contado el vencimiento es la fecha; sin transporte ni domicilio van null", () => {
@@ -226,6 +237,7 @@ describe("editor ↔ remito guardado", () => {
     lista_precio_id: LISTA,
     transporte_id: TRANSPORTE,
     domicilio_entrega: "Ruta 22 km 1200, Allen",
+    ubicacion_url: "https://maps.app.goo.gl/AbCdEfGhIjKlMnOp9",
     observaciones: null,
     neto: 2300.9,
     no_gravado: 0,
@@ -277,6 +289,7 @@ describe("editor ↔ remito guardado", () => {
       listaPrecioId: LISTA,
       transporteId: TRANSPORTE,
       domicilioEntrega: "Ruta 22 km 1200, Allen",
+      ubicacionUrl: "https://maps.app.goo.gl/AbCdEfGhIjKlMnOp9",
       observaciones: "",
       valorDeclarado: { valor: "2300.90", manual: false },
     });
