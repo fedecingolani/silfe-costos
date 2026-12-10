@@ -24,11 +24,11 @@ import type { Cliente, Remito, RemitoItem } from "@/lib/tipos";
 import { numeroRemito } from "./numero";
 
 /**
- * Si el PDF del remito muestra precios, importes y totales. Un remito suele
- * llevar sólo cantidades, pero este lleva los datos de la factura que se va
- * a emitir, así que por ahora sí. Para sacarlos, alcanza con cambiar esto.
+ * Si el PDF del remito muestra precios, importes y totales. El remito no va
+ * valorizado: lleva cantidades, bultos y el valor declarado, que se carga
+ * aparte. Para volver a mostrarlos, alcanza con cambiar esto.
  */
-export const MOSTRAR_PRECIOS_REMITO = true;
+export const MOSTRAR_PRECIOS_REMITO = false;
 
 export type FilaRemitoPdf = Pick<
   Remito,
