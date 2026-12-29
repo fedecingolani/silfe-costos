@@ -58,6 +58,16 @@ as $$ select id from ch where nombre = p_nombre; $$;
 -- Nombres únicos: la base local puede tener cuentas cargadas a mano.
 create temp table sufijo as select ' ' || gen_random_uuid()::text as texto;
 
+-- Bancos de prueba: las cuentas de fondos y los cheques los referencian por
+-- nombre (20261114000004_bancos_referencias.sql). Van inactivos para no chocar
+-- con el nombre único de los bancos activos que ya tenga la base.
+insert into banco (nombre, activo) values
+  ('Banco Galicia', false),
+  ('Banco Nación', false),
+  ('Galicia', false),
+  ('Macro', false)
+on conflict (nombre) do nothing;
+
 insert into cuenta_fondos (id, tipo, nombre, banco)
 select 'fc100000-0000-4000-8000-000000000001', 'banco', 'Banco cheques' || texto, 'Banco Galicia' from sufijo;
 insert into cuenta_fondos (id, tipo, nombre)

@@ -77,6 +77,14 @@ insert into cliente (id, razon_social, condicion_iva) values
 
 insert into punto_venta (numero, nombre, electronico) values (9707, 'Electrónico pagos', true);
 
+-- Bancos de prueba: las cuentas de fondos y los cheques los referencian por
+-- nombre (20261114000004_bancos_referencias.sql). Van inactivos para no chocar
+-- con el nombre único de los bancos activos que ya tenga la base.
+insert into banco (nombre, activo) values
+  ('Galicia', false),
+  ('Nación', false)
+on conflict (nombre) do nothing;
+
 -- Caja y banco de los que salen el efectivo, la transferencia y el cheque
 -- propio (nombres únicos: la base local puede tener cuentas cargadas a mano).
 insert into cuenta_fondos (id, tipo, nombre, banco) values
@@ -170,7 +178,7 @@ begin
       'cheque', jsonb_build_object('banco', 'Nación', 'numero', 'N-' || v_n, 'fecha_pago', '2026-12-01')));
   end loop;
   v_recibo := guardar_borrador_recibo(null,
-    jsonb_build_object('cliente_id', '00000000-0000-4000-8000-0000000007e1', 'fecha', current_date),
+    jsonb_build_object('cliente_id', '00000000-0000-4000-8000-0000000007e1', 'fecha', (now() at time zone 'America/Argentina/Buenos_Aires')::date),
     v_cheques, '[]'::jsonb);
   perform emitir_recibo(v_recibo);
   insert into op select 'N-' || n, ch.id from cheque ch, unnest(array['CH1', 'CH2', 'CH3']) n
@@ -178,7 +186,7 @@ begin
   insert into op select substr(nombre, 3), id from op where nombre like 'N-CH%';
 
   v_borrador := guardar_borrador_recibo(null,
-    jsonb_build_object('cliente_id', '00000000-0000-4000-8000-0000000007e1', 'fecha', current_date),
+    jsonb_build_object('cliente_id', '00000000-0000-4000-8000-0000000007e1', 'fecha', (now() at time zone 'America/Argentina/Buenos_Aires')::date),
     jsonb_build_array(jsonb_build_object('tipo', 'cheque', 'importe', 200,
       'cheque', jsonb_build_object('banco', 'Nación', 'numero', 'N-CHB', 'fecha_pago', '2026-12-01'))),
     '[]'::jsonb);

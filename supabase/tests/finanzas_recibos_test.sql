@@ -46,6 +46,14 @@ set local role authenticated;
 
 create temp table hoy as select (now() at time zone 'America/Argentina/Buenos_Aires')::date as fecha;
 
+-- Bancos de prueba: las cuentas de fondos y los cheques los referencian por
+-- nombre (20261114000004_bancos_referencias.sql). Van inactivos para no chocar
+-- con el nombre único de los bancos activos que ya tenga la base.
+insert into banco (nombre, activo) values
+  ('Banco Nación', false),
+  ('Galicia', false)
+on conflict (nombre) do nothing;
+
 insert into cuenta_fondos (id, tipo, nombre, banco) values
   ('fe100000-0000-4000-8000-000000000001', 'banco', 'Banco recibos', 'Banco Nación');
 insert into cuenta_fondos (id, tipo, nombre) values

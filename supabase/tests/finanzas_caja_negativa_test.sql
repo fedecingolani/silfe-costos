@@ -32,6 +32,13 @@ create temp table hoy as select (now() at time zone 'America/Argentina/Buenos_Ai
 create temp table sufijo as select ' ' || gen_random_uuid()::text as texto;
 grant select on hoy, sufijo to authenticated;
 
+-- Bancos de prueba: las cuentas de fondos y los cheques los referencian por
+-- nombre (20261114000004_bancos_referencias.sql). Van inactivos para no chocar
+-- con el nombre único de los bancos activos que ya tenga la base.
+insert into banco (nombre, activo) values
+  ('Banco Test', false)
+on conflict (nombre) do nothing;
+
 insert into cuenta_fondos (id, tipo, nombre, banco)
 select 'fc100000-0000-4000-8000-000000000001', 'banco', 'Banco caja negativa' || texto, 'Banco Test' from sufijo;
 insert into cuenta_fondos (id, tipo, nombre)
