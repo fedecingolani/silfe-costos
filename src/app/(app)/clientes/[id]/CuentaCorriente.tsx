@@ -5,6 +5,7 @@ import { fecha, pesos } from "@/lib/formato";
 import { nombreComprobante } from "@/lib/comprobantes/listado";
 import { diasDeAntiguedad, estadoSaldo } from "@/lib/cobranzas/cuenta-corriente";
 import type { ClaseComprobante, CondicionPago } from "@/lib/tipos";
+import { AplicarSaldoAFavor } from "./AplicarSaldoAFavor";
 
 /** Tope de movimientos: con el rango de fechas alcanza para acotar. */
 const LIMITE_MOVIMIENTOS = 500;
@@ -38,7 +39,8 @@ function textoMovimiento(m: Movimiento): string {
 
 /**
  * Cuenta corriente del cliente en su ficha: saldo actual, débitos pendientes
- * (del más viejo al más nuevo, con antigüedad) y movimientos del rango (del
+ * (del más viejo al más nuevo, con antigüedad y "Aplicar saldo a favor" en
+ * los de cuenta corriente) y movimientos del rango (del
  * más nuevo al más viejo, con el saldo acumulado de toda la historia). Sin
  * homologación ni recibos anulados (los excluyen las vistas).
  */
@@ -136,10 +138,11 @@ export async function CuentaCorriente({
                 <th className="text-right">Total</th>
                 <th className="text-right">Saldo</th>
                 <th className="text-right">Antigüedad</th>
+                <th />
               </tr>
             </thead>
             <tbody>
-              {pendientes.length === 0 && <Vacio mensaje="No tiene comprobantes pendientes." colSpan={5} />}
+              {pendientes.length === 0 && <Vacio mensaje="No tiene comprobantes pendientes." colSpan={6} />}
               {pendientes.map((p) => (
                 <tr key={p.comprobante_id}>
                   <td className="whitespace-nowrap">{fecha(p.fecha)}</td>
@@ -154,6 +157,17 @@ export async function CuentaCorriente({
                   <td className="text-right tabular-nums">{pesos(Number(p.total))}</td>
                   <td className="text-right tabular-nums">{pesos(Number(p.saldo))}</td>
                   <td className="whitespace-nowrap text-right tabular-nums">{diasDeAntiguedad(p.fecha, hoy)} días</td>
+                  <td className="whitespace-nowrap text-right">
+                    {aFavor > 0 && p.condicion_pago === "cuenta_corriente" && (
+                      <AplicarSaldoAFavor
+                        clienteId={clienteId}
+                        comprobanteId={p.comprobante_id}
+                        numeroTexto={`${nombreComprobante(p.clase, null)} ${p.numero_texto ?? ""}`.trim()}
+                        saldo={Number(p.saldo)}
+                        aFavor={aFavor}
+                      />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

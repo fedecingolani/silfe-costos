@@ -16,6 +16,13 @@ describe("mensajeErrorCobranza", () => {
     expect(mensajeErrorCobranza({ code: "FN011", message: mensaje }, "anular el recibo")).toBe(mensaje);
   });
 
+  it("sin saldo a favor (CB023) y débito cancelado (CB024): muestra el mensaje de la base", () => {
+    const sinSaldo = "El cliente no tiene saldo a favor para aplicar.";
+    const cancelado = "El comprobante ya no tiene saldo pendiente.";
+    expect(mensajeErrorCobranza({ code: "CB023", message: sinSaldo }, "aplicar el saldo a favor")).toBe(sinSaldo);
+    expect(mensajeErrorCobranza({ code: "CB024", message: cancelado }, "aplicar el saldo a favor")).toBe(cancelado);
+  });
+
   it("un error desconocido dice qué se intentaba", () => {
     expect(mensajeErrorCobranza({ code: "XX000", message: "se cayó" }, "anular el recibo")).toBe(
       "No se pudo anular el recibo: se cayó",

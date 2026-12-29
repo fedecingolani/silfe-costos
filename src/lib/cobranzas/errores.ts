@@ -1,7 +1,8 @@
 /**
  * Mensajes legibles de los errores de la base de cobranzas (SQLSTATE CB0xx,
  * ver 20261026000001_cobranzas.sql y
- * 20261028000001_cobranzas_cartera.sql) y de la cuenta de fondos de sus
+ * 20261028000001_cobranzas_cartera.sql; CB023 y CB024, en
+ * 20261228000001_aplicar_saldo_a_favor_cliente.sql) y de la cuenta de fondos de sus
  * medios (FN0xx, ver 20261111000003_finanzas_recibos.sql; FN011, caja en negativo al anular, ver
  * 20261112000005_finanzas_caja_sin_negativo.sql). Los mensajes de la base ya están en
  * castellano y dicen el detalle (importes, comprobante): para esos se
@@ -39,6 +40,8 @@ const CON_MENSAJE_DE_LA_BASE = new Set([
   "CB019",
   "CB020",
   "CB022",
+  "CB023",
+  "CB024",
   "FN007",
   "FN011",
 ]);
