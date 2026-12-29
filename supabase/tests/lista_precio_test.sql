@@ -28,8 +28,8 @@ select set_config(
 select has_table('public', 'lista_precio', 'Existe la tabla lista_precio');
 select has_table('public', 'lista_precio_item', 'Existe la tabla lista_precio_item');
 select has_function(
-  'public', 'crear_lista_precio', array['text', 'text', 'text', 'jsonb'],
-  'Existe crear_lista_precio(text, text, text, jsonb)'
+  'public', 'crear_lista_precio', array['uuid', 'text', 'text', 'text', 'jsonb'],
+  'Existe crear_lista_precio(uuid, text, text, text, jsonb)'
 );
 
 -- ---------------------------------------------------------------------
@@ -40,6 +40,7 @@ set local role authenticated;
 
 select isnt(
   crear_lista_precio(
+    null,
     'Diciembre 2023',
     'LISTA DE PRECIOS DICIEMBRE 2023',
     'Precios sin IVA',
@@ -135,7 +136,7 @@ select results_eq(
 
 select lives_ok(
   $$
-    select crear_lista_precio('Con orden explícito', null, null,
+    select crear_lista_precio(null, 'Con orden explícito', null, null,
       '[{"orden": 20, "descripcion": "B", "precio_final": 1},
         {"orden": 10, "descripcion": "A", "precio_final": 2, "es_repuesto": true}]'::jsonb)
   $$,
@@ -160,7 +161,7 @@ select results_eq(
 
 select throws_ok(
   $$
-    select crear_lista_precio('Lista rota', null, null,
+    select crear_lista_precio(null, 'Lista rota', null, null,
       '[{"descripcion": "Bien", "precio_final": 10},
         {"descripcion": "IVA imposible", "precio_final": 10, "alicuota_iva": 150}]'::jsonb)
   $$,
@@ -181,37 +182,37 @@ select is(
 );
 
 select throws_like(
-  $$ select crear_lista_precio('   ', null, null, '[{"descripcion": "A", "precio_final": 1}]'::jsonb) $$,
+  $$ select crear_lista_precio(null, '   ', null, null, '[{"descripcion": "A", "precio_final": 1}]'::jsonb) $$,
   '%nombre%',
   'Rechaza un nombre vacío'
 );
 
 select throws_like(
-  $$ select crear_lista_precio('Vacía', null, null, '[]'::jsonb) $$,
+  $$ select crear_lista_precio(null, 'Vacía', null, null, '[]'::jsonb) $$,
   '%al menos un ítem%',
   'Rechaza una lista sin ítems'
 );
 
 select throws_like(
-  $$ select crear_lista_precio('Nula', null, null, null) $$,
+  $$ select crear_lista_precio(null, 'Nula', null, null, null) $$,
   '%al menos un ítem%',
   'Rechaza ítems nulos'
 );
 
 select throws_like(
-  $$ select crear_lista_precio('Sin descripción', null, null, '[{"precio_final": 1}]'::jsonb) $$,
+  $$ select crear_lista_precio(null, 'Sin descripción', null, null, '[{"precio_final": 1}]'::jsonb) $$,
   '%descripción%',
   'Rechaza un ítem sin descripción'
 );
 
 select throws_like(
-  $$ select crear_lista_precio('Sin precio', null, null, '[{"descripcion": "A"}]'::jsonb) $$,
+  $$ select crear_lista_precio(null, 'Sin precio', null, null, '[{"descripcion": "A"}]'::jsonb) $$,
   '%precio final%',
   'Rechaza un ítem sin precio final'
 );
 
 select throws_like(
-  $$ select crear_lista_precio('Precio negativo', null, null,
+  $$ select crear_lista_precio(null, 'Precio negativo', null, null,
        '[{"descripcion": "A", "precio_final": -1}]'::jsonb) $$,
   '%precio final%',
   'Rechaza un precio final negativo'
@@ -285,7 +286,7 @@ select ok(
 );
 
 select ok(
-  not has_function_privilege('anon', 'public.crear_lista_precio(text, text, text, jsonb)', 'execute'),
+  not has_function_privilege('anon', 'public.crear_lista_precio(uuid, text, text, text, jsonb)', 'execute'),
   'anon no puede ejecutar crear_lista_precio'
 );
 

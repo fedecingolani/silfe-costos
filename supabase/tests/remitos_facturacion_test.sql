@@ -55,10 +55,16 @@ insert into cliente (id, razon_social, cuit, condicion_iva)
 values ('c0000000-0000-0000-0000-000000000031', 'Cliente facturación remito', '30712345671', 'Responsable Inscripto'),
        ('c0000000-0000-0000-0000-000000000032', 'Otro cliente facturación', '20111111112', 'Consumidor Final');
 
-insert into lista_precio (id, nombre)
-values ('10000000-0000-0000-0000-000000000031', 'Lista remito anulado'),
-       ('10000000-0000-0000-0000-000000000032', 'Lista remito facturado'),
-       ('10000000-0000-0000-0000-000000000033', 'Lista que queda');
+-- Cada lista es la versión 1 de su familia (20261130000001_lista_precio_versiones.sql).
+insert into lista_precio_familia (id, nombre)
+values ('1f000000-0000-0000-0000-000000000031', 'Lista remito anulado'),
+       ('1f000000-0000-0000-0000-000000000032', 'Lista remito facturado'),
+       ('1f000000-0000-0000-0000-000000000033', 'Lista que queda');
+
+insert into lista_precio (id, familia_id, version, nombre)
+values ('10000000-0000-0000-0000-000000000031', '1f000000-0000-0000-0000-000000000031', 1, 'Lista remito anulado'),
+       ('10000000-0000-0000-0000-000000000032', '1f000000-0000-0000-0000-000000000032', 1, 'Lista remito facturado'),
+       ('10000000-0000-0000-0000-000000000033', '1f000000-0000-0000-0000-000000000033', 1, 'Lista que queda');
 
 select set_config(
   'request.jwt.claims',

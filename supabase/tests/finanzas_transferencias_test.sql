@@ -41,6 +41,13 @@ create temp table hoy as select (now() at time zone 'America/Argentina/Buenos_Ai
 -- Fixtures
 -- ---------------------------------------------------------------------
 
+-- Bancos de prueba: las cuentas de fondos y los cheques los referencian por
+-- nombre (20261114000004_bancos_referencias.sql). Van inactivos para no chocar
+-- con el nombre único de los bancos activos que ya tenga la base.
+insert into banco (nombre, activo) values
+  ('Banco Test', false)
+on conflict (nombre) do nothing;
+
 insert into cuenta_fondos (id, tipo, nombre, banco) values
   ('00000000-0000-4000-8000-0000000ef001', 'banco', 'Banco transferencias test ef001', 'Banco Test');
 insert into cuenta_fondos (id, tipo, nombre) values

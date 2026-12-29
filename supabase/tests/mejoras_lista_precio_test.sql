@@ -20,6 +20,7 @@ from (values
 ) as x(codigo, nombre);
 
 select crear_lista_precio(
+  null,
   'Lista con producto', null, null,
   jsonb_build_array(jsonb_build_object(
     'producto_id', (select id from producto where codigo = 'ZM-001'),
@@ -70,42 +71,42 @@ select is(
 -- ---------------------------------------------------------------------
 
 select throws_like(
-  $$ select crear_lista_precio('NaN final', null, null,
+  $$ select crear_lista_precio(null, 'NaN final', null, null,
        '[{"descripcion": "A", "precio_final": "NaN"}]'::jsonb) $$,
   '%precio final%',
   'Rechaza un precio final NaN'
 );
 
 select throws_like(
-  $$ select crear_lista_precio('Infinito final', null, null,
+  $$ select crear_lista_precio(null, 'Infinito final', null, null,
        '[{"descripcion": "A", "precio_final": "Infinity"}]'::jsonb) $$,
   '%precio final%',
   'Rechaza un precio final infinito'
 );
 
 select throws_like(
-  $$ select crear_lista_precio('NaN sugerido', null, null,
+  $$ select crear_lista_precio(null, 'NaN sugerido', null, null,
        '[{"descripcion": "A", "precio_final": 1, "precio_sugerido": "NaN"}]'::jsonb) $$,
   '%precio sugerido%',
   'Rechaza un precio sugerido NaN'
 );
 
 select throws_like(
-  $$ select crear_lista_precio('Infinito sugerido', null, null,
+  $$ select crear_lista_precio(null, 'Infinito sugerido', null, null,
        '[{"descripcion": "A", "precio_final": 1, "precio_sugerido": "-Infinity"}]'::jsonb) $$,
   '%precio sugerido%',
   'Rechaza un precio sugerido infinito'
 );
 
 select throws_like(
-  $$ select crear_lista_precio('Sugerido negativo', null, null,
+  $$ select crear_lista_precio(null, 'Sugerido negativo', null, null,
        '[{"descripcion": "A", "precio_final": 1, "precio_sugerido": -5}]'::jsonb) $$,
   '%precio sugerido%',
   'Rechaza un precio sugerido negativo'
 );
 
 select lives_ok(
-  $$ select crear_lista_precio('Sugerido nulo', null, null,
+  $$ select crear_lista_precio(null, 'Sugerido nulo', null, null,
        '[{"descripcion": "A", "precio_final": 1, "precio_sugerido": null}]'::jsonb) $$,
   'Acepta un precio sugerido nulo (ítem manual)'
 );
@@ -116,19 +117,19 @@ select lives_ok(
 
 select ok(
   (select prosecdef from pg_proc
-    where oid = 'public.crear_lista_precio(text, text, text, jsonb)'::regprocedure),
+    where oid = 'public.crear_lista_precio(uuid, text, text, text, jsonb)'::regprocedure),
   'crear_lista_precio sigue siendo security definer'
 );
 
 select ok(
   (select proconfig @> array['search_path=""'] from pg_proc
-    where oid = 'public.crear_lista_precio(text, text, text, jsonb)'::regprocedure),
+    where oid = 'public.crear_lista_precio(uuid, text, text, text, jsonb)'::regprocedure),
   'crear_lista_precio sigue con search_path vacío'
 );
 
 select ok(
-  has_function_privilege('authenticated', 'public.crear_lista_precio(text, text, text, jsonb)', 'execute')
-  and not has_function_privilege('anon', 'public.crear_lista_precio(text, text, text, jsonb)', 'execute'),
+  has_function_privilege('authenticated', 'public.crear_lista_precio(uuid, text, text, text, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.crear_lista_precio(uuid, text, text, text, jsonb)', 'execute'),
   'crear_lista_precio la ejecuta authenticated y no anon'
 );
 

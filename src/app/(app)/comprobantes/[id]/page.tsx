@@ -513,7 +513,7 @@ export default async function ComprobantePage({ params }: { params: Promise<{ id
                     </Link>
                     <span className="ml-2 text-xs text-stone-500">
                       {fecha(i.fecha)}
-                      {i.automatica && " · automática"}
+                      {i.automatica && " · saldo a favor"}
                     </span>
                   </span>
                   <span className="tabular-nums">{pesos(i.importe)}</span>

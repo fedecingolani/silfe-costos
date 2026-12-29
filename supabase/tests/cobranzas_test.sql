@@ -123,6 +123,18 @@ insert into recibo_punto_venta (numero, nombre) values (9, 'Recibos de prueba');
 
 set local role authenticated;
 
+-- Bancos de prueba: las cuentas de fondos y los cheques los referencian por
+-- nombre (20261114000004_bancos_referencias.sql). Van inactivos para no chocar
+-- con el nombre único de los bancos activos que ya tenga la base.
+insert into banco (nombre, activo) values
+  ('Galicia', false),
+  ('Macro', false),
+  ('Santander', false),
+  ('Banco Nación', false),
+  ('Banco Galicia', false),
+  ('Banco Macro', false)
+on conflict (nombre) do nothing;
+
 -- Cuentas de fondos: desde 20261111000003_finanzas_recibos.sql el efectivo
 -- se emite con su caja y la transferencia con su cuenta bancaria.
 insert into cuenta_fondos (id, tipo, nombre) values

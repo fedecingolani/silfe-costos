@@ -285,7 +285,7 @@ export default async function ReciboPage({
                     </Link>
                   </td>
                   <td>{fecha(i.comprobante?.fecha)}</td>
-                  <td>{i.automatica ? "Saldo a favor (automática)" : "Cobranza"}</td>
+                  <td>{i.automatica ? "Saldo a favor" : "Cobranza"}</td>
                   <td className="text-right tabular-nums">{pesos(i.importe)}</td>
                 </tr>
               ))}
