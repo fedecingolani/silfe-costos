@@ -4,6 +4,7 @@ import { generarExcelIva } from "./excel";
 import {
   consultaPeriodo,
   filaCompra,
+  filaRetencion,
   filaVenta,
   leerPeriodo,
   mesesDelPeriodo,
@@ -43,6 +44,19 @@ const compra = {
   percepcion_iva: "15",
   total: "635",
   proveedor: { nombre: "Proveedor", cuit: "30222222229" },
+};
+
+const retencion = {
+  id: "m1",
+  importe: "40.50",
+  certificado: "0001-123",
+  fecha_retencion: "2026-12-02",
+  recibo: {
+    id: "r1",
+    numero_texto: "R-00001-00000009",
+    fecha: "2026-11-28",
+    cliente: { razon_social: "Cliente", cuit: "30111111118" },
+  },
 };
 
 describe("período", () => {
@@ -91,15 +105,30 @@ describe("filas", () => {
   });
 });
 
+describe("retenciones", () => {
+  it("toma la fecha de la retención, no la del recibo", () => {
+    expect(filaRetencion(retencion)).toEqual({
+      id: "m1",
+      fecha: "2026-12-02",
+      certificado: "0001-123",
+      nombre: "Cliente",
+      cuit: "30111111118",
+      reciboId: "r1",
+      recibo: "R-00001-00000009",
+      importe: 40.5,
+    });
+  });
+});
+
 describe("resumen", () => {
   it("agrupa por mes, incluye los meses vacíos y suma sin errores de coma flotante", () => {
     const ventas = [0.1, 0.2].map((iva) => filaVenta({ ...venta, iva }));
-    const { meses, total } = resumirIva({ desde: "2026-11", hasta: "2026-12" }, ventas, [filaCompra(compra)]);
+    const { meses, total } = resumirIva({ desde: "2026-11", hasta: "2026-12" }, ventas, [filaCompra(compra)], [filaRetencion(retencion)]);
     expect(meses).toEqual([
-      { mes: "2026-11", ventas: 0.3, compras: 105, diferencia: -104.7, percepciones: 15 },
-      { mes: "2026-12", ventas: 0, compras: 0, diferencia: 0, percepciones: 0 },
+      { mes: "2026-11", ventas: 0.3, compras: 105, diferencia: -104.7, percepciones: 15, retenciones: 0 },
+      { mes: "2026-12", ventas: 0, compras: 0, diferencia: 0, percepciones: 0, retenciones: 40.5 },
     ]);
-    expect(total).toEqual({ ventas: 0.3, compras: 105, diferencia: -104.7, percepciones: 15 });
+    expect(total).toEqual({ ventas: 0.3, compras: 105, diferencia: -104.7, percepciones: 15, retenciones: 40.5 });
   });
 });
 
@@ -123,11 +152,12 @@ describe("Excel", () => {
   it("genera el resumen y el detalle de ventas y compras con sus totales", () => {
     const periodo = { desde: "2026-11", hasta: "2026-11" };
     const ventas = [filaVenta(venta), filaVenta({ ...venta, clase: "nota_credito", iva: "10.02" })];
-    const libro = XLSX.read(generarExcelIva(periodo, ventas, [filaCompra(compra)]));
-    expect(libro.SheetNames).toEqual(["Resumen", "IVA ventas", "IVA compras"]);
+    const libro = XLSX.read(generarExcelIva(periodo, ventas, [filaCompra(compra)], [filaRetencion(retencion)]));
+    expect(libro.SheetNames).toEqual(["Resumen", "IVA ventas", "IVA compras", "Retenciones de IVA"]);
     const filas = (hoja: string) => XLSX.utils.sheet_to_json<unknown[]>(libro.Sheets[hoja], { header: 1 });
-    expect(filas("Resumen").at(-1)).toEqual(["Total", 200, 105, 95, 15]);
+    expect(filas("Resumen").at(-1)).toEqual(["Total", 200, 105, 95, 15, 40.5]);
     expect(filas("IVA ventas").at(-1)?.[6]).toBe(200);
     expect(filas("IVA compras").at(-1)?.slice(4)).toEqual([500, 15, 105, 15, 635]);
+    expect(filas("Retenciones de IVA").at(-1)?.[5]).toBe(40.5);
   });
 });

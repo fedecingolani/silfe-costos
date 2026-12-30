@@ -8,8 +8,10 @@ import {
   nombreMes,
   nombrePeriodo,
   resumirIva,
+  sumar,
   totalizarFilas,
   type FilaIva,
+  type FilaRetencion,
 } from "@/lib/iva/iva";
 import { cargarIva } from "./datos";
 
@@ -89,21 +91,69 @@ function Detalle({
   );
 }
 
+function Retenciones({ filas }: { filas: FilaRetencion[] }) {
+  return (
+    <Tarjeta
+      titulo={`Retenciones de IVA (${filas.length})`}
+      descripcion="Las que practicaron los clientes, cargadas en recibos emitidos. El mes es el de la fecha de la retención."
+      className="mt-4"
+    >
+      <div className="overflow-x-auto">
+        <table className="tabla">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Certificado</th>
+              <th>Cliente</th>
+              <th>Recibo</th>
+              <th className="text-right">Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.length === 0 && <Vacio mensaje="No hay retenciones de IVA en los meses seleccionados." colSpan={5} />}
+            {filas.map((f) => (
+              <tr key={f.id}>
+                <td className="whitespace-nowrap">{fecha(f.fecha)}</td>
+                <td>{f.certificado}</td>
+                <td>{f.nombre}</td>
+                <td className="whitespace-nowrap tabular-nums">
+                  <Link href={`/cobranzas/${f.reciboId}`} className="font-medium text-marca-700 hover:underline">
+                    {f.recibo}
+                  </Link>
+                </td>
+                <td className={IMPORTE}>{pesos(f.importe)}</td>
+              </tr>
+            ))}
+          </tbody>
+          {filas.length > 0 && (
+            <tfoot>
+              <tr className="font-semibold">
+                <td colSpan={4}>Total</td>
+                <td className={IMPORTE}>{pesos(sumar(filas.map((f) => f.importe)))}</td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+    </Tarjeta>
+  );
+}
+
 export default async function IvaPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const periodo = leerPeriodo(await searchParams, mesActualArgentina());
-  const { ventas, compras, error } = await cargarIva(periodo);
+  const { ventas, compras, retenciones, error } = await cargarIva(periodo);
   if (error) return <p className="text-sm text-red-700">Error al cargar el IVA: {error}</p>;
-  const { meses, total } = resumirIva(periodo, ventas, compras);
+  const { meses, total } = resumirIva(periodo, ventas, compras, retenciones);
 
   return (
     <>
       <Encabezado
         titulo="IVA"
-        descripcion="IVA ventas e IVA compras por mes, según la fecha de cada comprobante. Las notas de crédito restan."
+        descripcion="IVA ventas, IVA compras y retenciones de IVA por mes, según la fecha de cada comprobante. Las notas de crédito restan."
         acciones={
           // <a> y no <Link>: es una descarga, no una pantalla.
           <a href={`/iva/excel?${consultaPeriodo(periodo)}`} className="boton-secundario">
@@ -148,11 +198,12 @@ export default async function IvaPage({
         </button>
       </form>
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Kpi etiqueta="IVA ventas" valor={pesos(total.ventas)} />
         <Kpi etiqueta="IVA compras" valor={pesos(total.compras)} />
         <Kpi etiqueta="Diferencia" valor={pesos(total.diferencia)} detalle="IVA ventas menos IVA compras" acento />
         <Kpi etiqueta="Percepciones de IVA" valor={pesos(total.percepciones)} detalle="En compras; no se descuentan de la diferencia" />
+        <Kpi etiqueta="Retenciones de IVA" valor={pesos(total.retenciones)} detalle="En cobranzas; no se descuentan de la diferencia" />
       </div>
 
       <Tarjeta titulo={`Resumen: ${nombrePeriodo(periodo)}`}>
@@ -165,6 +216,7 @@ export default async function IvaPage({
                 <th className="text-right">IVA compras</th>
                 <th className="text-right">Diferencia</th>
                 <th className="text-right">Percepciones de IVA</th>
+                <th className="text-right">Retenciones de IVA</th>
               </tr>
             </thead>
             <tbody>
@@ -175,6 +227,7 @@ export default async function IvaPage({
                   <td className={IMPORTE}>{pesos(m.compras)}</td>
                   <td className={IMPORTE}>{pesos(m.diferencia)}</td>
                   <td className={IMPORTE}>{pesos(m.percepciones)}</td>
+                  <td className={IMPORTE}>{pesos(m.retenciones)}</td>
                 </tr>
               ))}
             </tbody>
@@ -197,6 +250,7 @@ export default async function IvaPage({
         filas={compras}
         conPercepcion
       />
+      <Retenciones filas={retenciones} />
     </>
   );
 }

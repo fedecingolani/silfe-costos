@@ -1,5 +1,14 @@
 import * as XLSX from "xlsx";
-import { nombreMes, nombrePeriodo, resumirIva, totalizarFilas, type FilaIva, type Periodo } from "./iva";
+import {
+  nombreMes,
+  nombrePeriodo,
+  resumirIva,
+  sumar,
+  totalizarFilas,
+  type FilaIva,
+  type FilaRetencion,
+  type Periodo,
+} from "./iva";
 
 type Celda = string | number | null;
 
@@ -47,26 +56,44 @@ function hojaDetalle(titulo: string, contraparte: string, filas: readonly FilaIv
   );
 }
 
-/** Excel del período: resumen por mes, detalle de ventas y detalle de compras. */
-export function generarExcelIva(periodo: Periodo, ventas: readonly FilaIva[], compras: readonly FilaIva[]): Uint8Array {
-  const { meses, total } = resumirIva(periodo, ventas, compras);
+function hojaRetenciones(titulo: string, filas: readonly FilaRetencion[]) {
+  return crearHoja(
+    titulo,
+    ["Fecha", "Certificado", "Cliente", "CUIT", "Recibo", "Importe"],
+    [
+      ...filas.map((f) => [fechaCorta(f.fecha), f.certificado, f.nombre, f.cuit, f.recibo, f.importe]),
+      ["Total", null, null, null, null, sumar(filas.map((f) => f.importe))],
+    ],
+    [12, 24, 40, 18, 20, 16],
+  );
+}
+
+/** Excel del período: resumen por mes y detalle de ventas, compras y retenciones. */
+export function generarExcelIva(
+  periodo: Periodo,
+  ventas: readonly FilaIva[],
+  compras: readonly FilaIva[],
+  retenciones: readonly FilaRetencion[],
+): Uint8Array {
+  const { meses, total } = resumirIva(periodo, ventas, compras, retenciones);
   const nombre = nombrePeriodo(periodo);
   const libro = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(
     libro,
     crearHoja(
       `IVA: ${nombre}`,
-      ["Mes", "IVA ventas", "IVA compras", "Diferencia", "Percepciones de IVA"],
+      ["Mes", "IVA ventas", "IVA compras", "Diferencia", "Percepciones de IVA", "Retenciones de IVA"],
       [
-        ...meses.map((m) => [nombreMes(m.mes), m.ventas, m.compras, m.diferencia, m.percepciones]),
-        ["Total", total.ventas, total.compras, total.diferencia, total.percepciones],
+        ...meses.map((m) => [nombreMes(m.mes), m.ventas, m.compras, m.diferencia, m.percepciones, m.retenciones]),
+        ["Total", total.ventas, total.compras, total.diferencia, total.percepciones, total.retenciones],
       ],
-      [22, 16, 16, 16, 20],
+      [22, 16, 16, 16, 20, 20],
     ),
     "Resumen",
   );
   XLSX.utils.book_append_sheet(libro, hojaDetalle(`IVA ventas: ${nombre}`, "Cliente", ventas, false), "IVA ventas");
   XLSX.utils.book_append_sheet(libro, hojaDetalle(`IVA compras: ${nombre}`, "Proveedor", compras, true), "IVA compras");
+  XLSX.utils.book_append_sheet(libro, hojaRetenciones(`Retenciones de IVA: ${nombre}`, retenciones), "Retenciones de IVA");
   const salida: ArrayBuffer = XLSX.write(libro, { type: "array", bookType: "xlsx" });
   return new Uint8Array(salida);
 }

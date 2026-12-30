@@ -38,7 +38,7 @@ src/
 │       ├── clientes/
 │       ├── configuracion/      # parámetros, arca/ y empresa/ (identidad de la empresa)
 │       ├── empresa/logo/       # sirve el logo de la tabla empresa (con sesión)
-│       ├── iva/                # IVA ventas / compras por mes y su Excel
+│       ├── iva/                # IVA ventas / compras y retenciones de IVA por mes, y su Excel
 │       ├── mano-obra/
 │       ├── materias-primas/
 │       ├── procesos/
