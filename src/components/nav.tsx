@@ -51,6 +51,7 @@ const SECCIONES: { titulo: string; items: Item[] }[] = [
       { href: "/bancos", texto: "Bancos" },
       { href: "/caja", texto: "Caja" },
       { href: "/cheques", texto: "Cheques" },
+      { href: "/iva", texto: "IVA" },
       { texto: "Conciliación bancaria" },
     ],
   },
