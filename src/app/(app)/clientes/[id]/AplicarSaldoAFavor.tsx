@@ -53,7 +53,7 @@ export function AplicarSaldoAFavor({
       <button
         type="button"
         onClick={() => dialogo.current?.showModal()}
-        className="whitespace-nowrap text-xs text-marca-700 hover:underline"
+        className="boton-primario whitespace-nowrap px-3 py-1.5 text-xs"
       >
         Aplicar saldo a favor
       </button>
