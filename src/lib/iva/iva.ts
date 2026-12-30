@@ -1,6 +1,6 @@
 /**
- * IVA ventas e IVA compras por mes: período que llega por la URL, detalle de
- * comprobantes y resumen mensual. El mes es el de la fecha del comprobante y
+ * IVA ventas, IVA compras y retenciones de IVA por mes: período que llega por
+ * la URL, detalle y resumen mensual. El mes es el de la fecha del comprobante y
  * las notas de crédito restan.
  */
 import { formatearNumero } from "@/lib/comprobantes/numero";
@@ -183,6 +183,46 @@ export function totalizarFilas(filas: readonly FilaIva[]): TotalesFilas {
   };
 }
 
+// ----- Retenciones -------------------------------------------------------
+
+/** Medio de pago de un recibo: retención de IVA que practicó el cliente. */
+export type RetencionIva = {
+  id: string;
+  importe: Importe;
+  certificado: string;
+  fecha_retencion: string;
+  recibo: {
+    id: string;
+    numero_texto: string | null;
+    cliente: { razon_social: string; cuit: string | null } | null;
+  };
+};
+
+export type FilaRetencion = {
+  id: string;
+  /** Fecha de la retención (la del certificado), que puede no ser la del recibo. */
+  fecha: string;
+  certificado: string;
+  nombre: string;
+  cuit: string | null;
+  reciboId: string;
+  recibo: string;
+  importe: number;
+};
+
+export function filaRetencion(m: RetencionIva): FilaRetencion {
+  return {
+    id: m.id,
+    fecha: m.fecha_retencion,
+    certificado: m.certificado,
+    nombre: m.recibo.cliente?.razon_social ?? "—",
+    cuit: m.recibo.cliente?.cuit ?? null,
+    reciboId: m.recibo.id,
+    recibo: m.recibo.numero_texto ?? "—",
+    importe: Number(m.importe),
+  };
+}
+
 // ----- Resumen -----------------------------------------------------------
 
 export type TotalesIva = {
@@ -192,9 +232,15 @@ export type TotalesIva = {
   diferencia: number;
   /** Percepciones de IVA en compras. */
   percepciones: number;
+  /** Retenciones de IVA sufridas en cobranzas. */
+  retenciones: number;
 };
 
-function totalesIva(ventas: readonly FilaIva[], compras: readonly FilaIva[]): TotalesIva {
+function totalesIva(
+  ventas: readonly FilaIva[],
+  compras: readonly FilaIva[],
+  retenciones: readonly FilaRetencion[],
+): TotalesIva {
   const ivaVentas = sumar(ventas.map((f) => f.iva));
   const ivaCompras = sumar(compras.map((f) => f.iva));
   return {
@@ -202,6 +248,7 @@ function totalesIva(ventas: readonly FilaIva[], compras: readonly FilaIva[]): To
     compras: ivaCompras,
     diferencia: (aCentavos(ivaVentas) - aCentavos(ivaCompras)) / 100,
     percepciones: sumar(compras.map((f) => f.percepcionIva)),
+    retenciones: sumar(retenciones.map((f) => f.importe)),
   };
 }
 
@@ -210,11 +257,15 @@ export function resumirIva(
   periodo: Periodo,
   ventas: readonly FilaIva[],
   compras: readonly FilaIva[],
+  retenciones: readonly FilaRetencion[],
 ): { meses: ({ mes: string } & TotalesIva)[]; total: TotalesIva } {
-  const delMes = (filas: readonly FilaIva[], mes: string) => filas.filter((f) => f.fecha.startsWith(mes));
+  const delMes = <T extends { fecha: string }>(filas: readonly T[], mes: string) => filas.filter((f) => f.fecha.startsWith(mes));
   return {
-    meses: mesesDelPeriodo(periodo).map((mes) => ({ mes, ...totalesIva(delMes(ventas, mes), delMes(compras, mes)) })),
-    total: totalesIva(ventas, compras),
+    meses: mesesDelPeriodo(periodo).map((mes) => ({
+      mes,
+      ...totalesIva(delMes(ventas, mes), delMes(compras, mes), delMes(retenciones, mes)),
+    })),
+    total: totalesIva(ventas, compras, retenciones),
   };
 }
 
