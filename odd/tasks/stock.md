@@ -28,13 +28,14 @@ Depósitos múltiples, lotes, reservas de pedidos, valorización del stock y ór
 
 ## Tasks
 
-- [ ] T1 Base: esquema, vistas, RLS y pgTAP (S1 a S8), inline.
-- [ ] T2 Saldos, movimientos, ajustes, conteo y mínimos (S1, S5, S6, S9), inline.
-- [ ] T3 Producción (S2, S3, S6, S9), inline.
-- [ ] T4 Marca en las facturas (S8), menú y README, inline.
+- [x] T1 Base: esquema, vistas, RLS y pgTAP (S1 a S8), inline. Commit 6fdf9f6.
+- [x] T2 Saldos, movimientos, ajustes, conteo y mínimos (S1, S5, S6, S9), inline. Commit 1ef646a.
+- [x] T3 Producción (S2, S3, S6, S9), inline. Commit eeb5a53.
+- [x] T4 Marca en las facturas (S8), menú y README, inline. Commit e562e6b.
 
 ## Log
 
 - L1 (2026-12-31), pedido original: "Vamos a trabajar en el modulo de stock que esta sin armar."
 - L2 (2026-12-31): "Al producir. Diseño stock de materias primas y productos, con registro de producción".
 - L3 (2026-12-31): "Sí, se guardan. Los subgrupos tienen stock propio: armar el producto descuenta subgrupos ya hechos".
+- L4 (2026-12-31), evidencia: pgTAP de stock 67/67 y el resto de la suite SQL sin fallas, en una copia de la base local. Pantallas probadas en el navegador contra esa copia: inicio, conteo en unidad de compra, ajuste, mínimo, producción con consumo corregido y su anulación, y la marca en facturas de compra y de venta. Las migraciones no se aplicaron ni a la base local compartida ni a la remota.
