@@ -38,6 +38,7 @@ import { cargarContextoEditor, cargarPrecios } from "../datos";
 import { EditorComprobante } from "../EditorComprobante";
 import { imputacionesRecibidas, reciboDeContado, type ImputacionRecibida } from "../../cobranzas/datos";
 import { NOMBRES_ESTADO_PAGO, TONO_ESTADO_PAGO } from "@/lib/cobranzas/estado-pago";
+import { StockDeFactura } from "../../stock/StockDeFactura";
 import { AccionesDetalle } from "./AccionesDetalle";
 
 export const dynamic = "force-dynamic";
@@ -381,6 +382,13 @@ export default async function ComprobantePage({ params }: { params: Promise<{ id
           borrable={c.estado === "autorizado" && esX}
         />
       </div>
+
+      {c.estado === "autorizado" &&
+        c.clase === "factura" &&
+        c.ambiente !== "homologacion" &&
+        items.some((i) => i.producto_id && !i.remito_item_id) && (
+          <StockDeFactura documento="venta" id={c.id} fecha={c.fecha} />
+        )}
 
       {pagoContado && (
         <div
