@@ -9,7 +9,7 @@ import { grupoDe, NOMBRES_GRUPO_STOCK, rutaArticulo, tipoDeSegmento } from "@/li
 import { enlaceOrigenStock, nombreOrigenStock } from "@/lib/stock/movimientos";
 import { esUuid } from "@/lib/stock/validacion";
 import { CantidadStock } from "../../CantidadStock";
-import { cargarInicio, cargarMovimientosStock, cargarSaldo, LIMITE_MOVIMIENTOS } from "../../datos";
+import { cargarAjustesAnulados, cargarInicio, cargarMovimientosStock, cargarSaldo, LIMITE_MOVIMIENTOS } from "../../datos";
 import { AnularRegistro, RegistrarAjusteStock, StockMinimo } from "../../dialogos";
 
 export const dynamic = "force-dynamic";
@@ -27,14 +27,20 @@ export default async function ArticuloStockPage({
   const hoy = hoyArgentina();
   const { desde, hasta } = rangoMovimientosCuenta(await searchParams, hoy);
   const supabase = await createClient();
-  const [config, saldo, movimientos] = await Promise.all([
+  const [config, saldo, movimientos, anulados] = await Promise.all([
     cargarInicio(supabase),
     cargarSaldo(supabase, tipo, id),
     cargarMovimientosStock(supabase, tipo, id, desde, hasta),
+    cargarAjustesAnulados(supabase, tipo, id, desde, hasta),
   ]);
   if (saldo === null) notFound();
-  const error = [config, saldo, movimientos].find((v) => typeof v === "string");
-  if (typeof config === "string" || typeof saldo === "string" || typeof movimientos === "string") {
+  const error = [config, saldo, movimientos, anulados].find((v) => typeof v === "string");
+  if (
+    typeof config === "string" ||
+    typeof saldo === "string" ||
+    typeof movimientos === "string" ||
+    typeof anulados === "string"
+  ) {
     return <p className="text-sm text-red-700">{error as string}</p>;
   }
   const ruta = rutaArticulo(tipo, id);
@@ -102,7 +108,7 @@ export default async function ArticuloStockPage({
         descripcion={
           movimientos.length >= LIMITE_MOVIMIENTOS
             ? `Se muestran los ${LIMITE_MOVIMIENTOS} más recientes del rango: acotá las fechas.`
-            : `Del más nuevo al más viejo, en ${saldo.unidad}. El saldo incluye lo anterior al rango. Lo anulado no aparece.`
+            : `Del más nuevo al más viejo, en ${saldo.unidad}. El saldo incluye lo anterior al rango. Lo anulado no cuenta.`
         }
       >
         <form method="get" className="flex flex-wrap items-end gap-3 border-b border-stone-200 p-4">
@@ -174,6 +180,33 @@ export default async function ArticuloStockPage({
           </table>
         </div>
       </Tarjeta>
+
+      {anulados.length > 0 && (
+        <Tarjeta titulo="Ajustes anulados" descripcion="No cuentan en el stock." className="mt-6">
+          <div className="overflow-x-auto">
+            <table className="tabla">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Concepto</th>
+                  <th className="num">Cantidad</th>
+                  <th>Motivo de la anulación</th>
+                </tr>
+              </thead>
+              <tbody>
+                {anulados.map((a) => (
+                  <tr key={a.id}>
+                    <td className="whitespace-nowrap">{fecha(a.fecha)}</td>
+                    <td>{a.concepto}</td>
+                    <td className="num">{numero(a.cantidad)}</td>
+                    <td className="text-stone-500">{a.motivo_anulacion}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Tarjeta>
+      )}
     </>
   );
 }

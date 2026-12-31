@@ -1,5 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
+import { traerTodo } from "@/lib/iva/iva";
 import type { MovimientoStock, Produccion, RecetaConsumo, SaldoStock, TipoArticuloStock } from "@/lib/tipos";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -24,9 +25,11 @@ function aSaldo(fila: SaldoStock): SaldoStock {
 }
 
 export async function cargarSaldos(supabase: Supabase): Promise<SaldoStock[] | string> {
-  const { data, error } = await supabase.from("v_stock_saldo").select("*").order("tipo").order("codigo");
-  if (error) return `No se pudo leer el stock: ${error.message}`;
-  return ((data ?? []) as SaldoStock[]).map(aSaldo);
+  const { filas, error } = await traerTodo<SaldoStock>((inicio, fin) =>
+    supabase.from("v_stock_saldo").select("*").order("tipo").order("codigo").order("articulo_id").range(inicio, fin),
+  );
+  if (error) return `No se pudo leer el stock: ${error}`;
+  return filas.map(aSaldo);
 }
 
 export async function cargarSaldo(
@@ -70,10 +73,50 @@ export async function cargarMovimientosStock(
   }));
 }
 
+export type AjusteAnulado = {
+  id: string;
+  fecha: string;
+  concepto: string;
+  cantidad: number;
+  motivo_anulacion: string | null;
+};
+
+/** Los ajustes anulados del rango: no son movimientos, pero su motivo queda a la vista. */
+export async function cargarAjustesAnulados(
+  supabase: Supabase,
+  tipo: TipoArticuloStock,
+  id: string,
+  desde: string,
+  hasta: string | null,
+): Promise<AjusteAnulado[] | string> {
+  let consulta = supabase
+    .from("ajuste_stock")
+    .select("id, fecha, concepto, cantidad, motivo_anulacion")
+    .eq(tipo === "materia_prima" ? "materia_prima_id" : "producto_id", id)
+    .eq("estado", "anulado")
+    .gte("fecha", desde);
+  if (hasta) consulta = consulta.lte("fecha", hasta);
+  const { data, error } = await consulta
+    .order("fecha", { ascending: false })
+    .order("creado_en", { ascending: false })
+    .limit(LIMITE_MOVIMIENTOS);
+  if (error) return `No se pudieron leer los ajustes anulados: ${error.message}`;
+  return ((data ?? []) as AjusteAnulado[]).map((a) => ({ ...a, cantidad: Number(a.cantidad) }));
+}
+
 export async function cargarRecetas(supabase: Supabase): Promise<RecetaConsumo[] | string> {
-  const { data, error } = await supabase.from("v_receta_consumo").select("*").order("orden");
-  if (error) return `No se pudieron leer las recetas: ${error.message}`;
-  return ((data ?? []) as RecetaConsumo[]).map((r) => ({ ...r, cantidad: Number(r.cantidad) }));
+  const { filas, error } = await traerTodo<RecetaConsumo>((inicio, fin) =>
+    supabase
+      .from("v_receta_consumo")
+      .select("*")
+      .order("producto_id")
+      .order("orden")
+      .order("tipo")
+      .order("articulo_id")
+      .range(inicio, fin),
+  );
+  if (error) return `No se pudieron leer las recetas: ${error}`;
+  return filas.map((r) => ({ ...r, cantidad: Number(r.cantidad) }));
 }
 
 export type ProduccionConProducto = Produccion & { producto: { codigo: string; nombre: string; unidad: { codigo: string } | null } };

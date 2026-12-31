@@ -45,6 +45,23 @@ describe("cantidades", () => {
   it("rechaza negativos, texto y vacío", () => {
     for (const v of ["-1", "abc", "", null]) expect(parsearCantidad(v)).toBeNull();
   });
+  it("un punto suelto es decimal, salvo que pueda ser de miles", () => {
+    expect(parsearCantidad("0.125")).toBe(0.125);
+    expect(parsearCantidad("1500.5")).toBe(1500.5);
+    expect(parsearCantidad("1.500.000")).toBe(1500000);
+    for (const v of ["1.500", "12.345", "1,500.25", "1.50,2"]) expect(parsearCantidad(v)).toBeNull();
+  });
+  it("explica la cantidad ambigua en cada formulario", () => {
+    const error = expect.stringContaining("«1.500» es ambiguo");
+    expect(validarMinimo("1.500")).toEqual({ error });
+    const base = { fecha: "2026-12-31", concepto: "Conteo", observacion: "" };
+    expect(validarAjusteStock({ ...base, sentido: "entrada", cantidad: "1.500" })).toEqual({ error });
+    const renglon = { tipo: "materia_prima", articuloId: ID, nombre: "Soga", cantidad: "1.500" };
+    expect(validarConteo({ ...base, renglones: [renglon] })).toEqual({ error });
+    expect(
+      validarProduccion({ ...base, productoId: OTRO, cantidad: "1.500", consumos: [{ ...renglon, cantidad: "1" }] }),
+    ).toEqual({ error });
+  });
   it("lo precargado se vuelve a leer igual", () => {
     expect(cantidadEditable(1234.5)).toBe("1234,5");
     expect(parsearCantidad(cantidadEditable(1.125))).toBe(1.125);
