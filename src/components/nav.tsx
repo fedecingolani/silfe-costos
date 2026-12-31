@@ -42,7 +42,8 @@ const SECCIONES: { titulo: string; items: Item[] }[] = [
       { href: "/mano-obra", texto: "Mano de obra" },
       { href: "/procesos", texto: "Procesos" },
       { href: "/productos", texto: "Productos" },
-      { texto: "Stock" },
+      { href: "/stock/producciones", texto: "Registro de producción" },
+      { href: "/stock", texto: "Stock" },
     ],
   },
   {
