@@ -1366,3 +1366,78 @@ export type MovimientoFondos = {
   saldo: number;
   creado_en: string;
 };
+
+// ----- Stock (20261231000001_stock.sql) ------------------------------------
+
+/** De qué se lleva stock. Un subgrupo es un producto (tipo_producto). */
+export type TipoArticuloStock = "materia_prima" | "producto";
+
+/** Fila de v_stock_saldo. Materias primas en su unidad de uso; productos en la suya. */
+export type SaldoStock = {
+  tipo: TipoArticuloStock;
+  articulo_id: string;
+  codigo: string;
+  nombre: string;
+  categoria: string | null;
+  /** null en una materia prima. */
+  tipo_producto: TipoProducto | null;
+  unidad: string;
+  /** Unidad de compra y su factor: sólo en una materia prima. */
+  unidad_compra: string | null;
+  factor_conversion: number | null;
+  stock_minimo: number | null;
+  activo: boolean;
+  stock: number;
+  ultimo_movimiento: string | null;
+  bajo_minimo: boolean;
+};
+
+export type OrigenMovimientoStock =
+  | "remito_compra"
+  | "factura_compra"
+  | "produccion"
+  | "consumo"
+  | "remito_venta"
+  | "factura_venta"
+  | "ajuste";
+
+/** Fila de v_movimiento_stock. cantidad: positiva = entrada. */
+export type MovimientoStock = {
+  tipo: TipoArticuloStock;
+  articulo_id: string;
+  fecha: string;
+  creado_en: string;
+  origen: OrigenMovimientoStock;
+  origen_id: string;
+  descripcion: string;
+  observacion: string | null;
+  cantidad: number;
+  entrada: number;
+  salida: number;
+  saldo: number;
+};
+
+/** Fila de v_receta_consumo: lo que lleva fabricar una unidad, con mermas. */
+export type RecetaConsumo = {
+  producto_id: string;
+  tipo: TipoArticuloStock;
+  articulo_id: string;
+  codigo: string;
+  nombre: string;
+  unidad: string;
+  orden: number;
+  cantidad: number;
+};
+
+export type Produccion = {
+  id: string;
+  numero: number;
+  fecha: string;
+  producto_id: string;
+  cantidad: number;
+  observacion: string | null;
+  estado: "vigente" | "anulado";
+  anulado_en: string | null;
+  motivo_anulacion: string | null;
+  creado_en: string;
+};

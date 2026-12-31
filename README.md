@@ -70,6 +70,11 @@ solo a todos los productos que dependen de él.
 | `producto_proceso` | Procesos aplicados a un producto, por tiempo o por monto fijo |
 | `parametro_costeo` | Gastos generales y margen (fila única) |
 | `empresa` | Identidad de la empresa: nombre de fantasía, color de marca, contacto y logo (fila única) |
+| `stock_configuracion` | Fecha desde la que se lleva stock (fila única) |
+| `ajuste_stock` | Ajustes y conteos de stock |
+| `produccion`, `produccion_consumo` | Lo que se fabricó y lo que se usó, congelado |
+| `stock_entrada_compra` | Lo que ingresó por cada compra, ya convertido a la unidad de uso (lo escriben triggers) |
+| `stock_documento_excluido` | Facturas cuya mercadería va por un remito sin vincular |
 
 Vistas de cálculo: `v_materia_prima_costo`, `v_proceso_costo`, `v_subgrupo_costo`,
 `v_componente_detalle`, `v_producto_costo`, `v_explosion_materiales`, `v_uso_materia_prima`.
@@ -173,6 +178,34 @@ versiones numeradas: v1, v2, v3…
   lista es único sin distinguir mayúsculas.
 - Las listas que existían antes de las versiones se agruparon por nombre: las de igual nombre
   son versiones de la misma lista, en el orden en que se crearon.
+
+## Stock
+
+En **Producción → Stock** (`/stock`) está el saldo de materias primas, subgrupos y productos
+terminados. No se guarda: la vista `v_movimiento_stock` lo calcula con los documentos, así que
+anular o corregir uno corrige el stock.
+
+| Entra | Sale |
+| --- | --- |
+| Remito de compra recibido | Remito de venta emitido |
+| Factura de compra confirmada, renglones sin remito | Factura de venta autorizada, renglones sin remito |
+| Producción: lo fabricado | Producción: lo consumido |
+| Ajuste de entrada | Ajuste de salida |
+
+- **Para empezar**: se elige la fecha de inicio en `/stock` y se carga un conteo. Los documentos
+  anteriores a esa fecha no cuentan. La fecha no cambia mientras haya ajustes o producciones vigentes.
+- **Unidades**: las materias primas se llevan en su unidad de uso y los productos en la suya. La
+  conversión se congela en cada compra y en cada renglón de venta. Por eso no conviene cambiar la
+  unidad de uso de una materia prima que ya tiene stock: las cantidades no se convierten.
+- **Producción** (`/stock/producciones`): descuenta los componentes directos de la receta, con sus
+  mermas, y suma lo fabricado. Los subgrupos tienen stock propio: armar un producto descuenta
+  subgrupos ya hechos, no sus materias primas. Las cantidades usadas se pueden corregir antes de
+  registrar y después quedan congeladas.
+- **Stock negativo**: se avisa y no se bloquea.
+- **Notas de crédito**: no mueven stock. Una devolución física se carga como ajuste.
+- **Factura y remito sin vincular**: en el detalle de la factura se marca "La mercadería entra (o
+  sale) por remito" para no contarla dos veces.
+- Los ajustes y las producciones no se editan: se anulan con motivo.
 
 ## Seguridad
 

@@ -44,6 +44,7 @@ src/
 │       ├── procesos/
 │       ├── productos/
 │       ├── proveedores/
+│       ├── stock/              # saldos, movimientos por artículo, conteo y producciones/
 │       └── unidades/
 ├── components/             # Modal, ModalError, nav, ui compartidos
 └── lib/

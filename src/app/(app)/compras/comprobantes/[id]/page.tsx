@@ -28,6 +28,7 @@ import {
   cargarRemitosDeRenglones,
 } from "../datos";
 import { EditorComprobanteCompra } from "../EditorComprobanteCompra";
+import { StockDeFactura } from "../../../stock/StockDeFactura";
 
 export const dynamic = "force-dynamic";
 
@@ -203,6 +204,12 @@ export default async function ComprobanteCompraPage({ params }: { params: Promis
           {permisos.puedeAnular && <AnularComprobanteCompra id={c.id} />}
         </div>
       )}
+
+      {c.estado === "confirmado" &&
+        c.tipo === "factura" &&
+        items.some((i) => i.materia_prima_id && !i.remito_compra_item_id) && (
+          <StockDeFactura documento="compra" id={c.id} fecha={c.fecha} />
+        )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Tarjeta titulo="Comprobante">
